@@ -75,6 +75,8 @@ class CartRecoveryInit {
 		add_action( 'wp', [ CartActivity::instance(), 'unsubscribe_cart_from_abandonment' ] );
 		add_action( 'woocommerce_before_calculate_totals', [ CartActivity::instance(), 'before_calculate_totals' ], 999 );
 		add_action( 'woocommerce_store_api_cart_totals', [ CartActivity::instance(), 'before_calculate_totals' ], 999 ); // Gutenberg.
+		add_action( 'wp_login', [ CartActivity::instance(), 'regenerate_session_on_login' ], 10, 0 );
+		add_action( 'wp_logout', [ CartActivity::instance(), 'clear_ownership_on_logout' ], 10, 0 );
 	}
 	/**
 	 * Cron hooks.
@@ -92,6 +94,9 @@ class CartRecoveryInit {
 	 */
 	public function order_activity() {
 		add_action( 'woocommerce_order_status_changed', [ CartActivity::instance(), 'cart_abandonment_on_status_change' ], 99, 4 );
+		// Link checkout orders to the buyer's own record (classic checkout, Checkout block / Store API).
+		add_action( 'woocommerce_checkout_create_order', [ CartActivity::instance(), 'link_order_to_abandonment' ], 10, 1 );
+		add_action( 'woocommerce_store_api_checkout_update_order_from_request', [ CartActivity::instance(), 'link_order_to_abandonment' ], 10, 1 );
 		add_action( 'woocommerce_checkout_create_order_line_item', [ CartActivity::instance(), 'checkout_create_order_line_item' ], 10, 3 );
 		add_filter( 'woocommerce_order_item_get_formatted_meta_data', [ CartActivity::instance(), 'get_order_meta' ], 10 );
 	}

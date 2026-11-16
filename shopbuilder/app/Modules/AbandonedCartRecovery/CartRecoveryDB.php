@@ -392,6 +392,12 @@ class CartRecoveryDB {
 	 * @since 1.0.0
 	 */
 	public static function getSingleAbandonment( string $field, $value ): array {
+		// A lookup value must be a plain scalar. Reject anything the query builder
+		// could treat as a sub-query callback (a PHP callable name or [class, method]
+		// array) so a crafted value can never be invoked via the WHERE clause.
+		if ( ! is_scalar( $value ) || is_callable( $value ) ) {
+			return [];
+		}
 		try {
 			$abandonments = Fns::DB()::select()
 				->raw( 't.*, GROUP_CONCAT(CONCAT(m.meta_key, ":", m.meta_value) SEPARATOR ",") AS meta_data' )
@@ -425,20 +431,6 @@ class CartRecoveryDB {
 	}
 
 	/**
-	 * Get a cart abandonment record by user email.
-	 *
-	 * Retrieves a single abandonment record based on the email and includes meta data.
-	 *
-	 * @param string $email User email address.
-	 * @return array Abandonment record with meta data. Empty array if not found or invalid email.
-	 * @since 1.0.0
-	 */
-	public static function getCaAbandonmentByEmail( string $email ): array {
-		$email = sanitize_email( $email );
-		return ! empty( $email ) ? self::getSingleAbandonment( 'email', $email ) : [];
-	}
-
-	/**
 	 * Get a cart abandonment record by session ID.
 	 *
 	 * Retrieves a single abandonment record based on the session ID and includes meta data.
@@ -450,6 +442,116 @@ class CartRecoveryDB {
 	public static function getCaAbandonmentBySessionId( string $session_id ): array {
 		$session_id = sanitize_text_field( $session_id );
 		return ! empty( $session_id ) ? self::getSingleAbandonment( 'ca_session_id', $session_id ) : [];
+	}
+
+	/**
+	 * Owning WordPress user ID of a record.
+	 *
+	 * @param int $abandonment_id Abandonment ID.
+	 *
+	 * @return int User ID, 0 when the record has no owning user.
+	 */
+	public static function get_owner_user_id( $abandonment_id ) {
+		return absint( self::get_abandonment_meta( absint( $abandonment_id ), CartRecoveryFns::OWNER_USER_META, 0 ) );
+	}
+
+	/**
+	 * Newest normal or abandoned record owned by a WordPress user.
+	 *
+	 * @param int $user_id User ID.
+	 *
+	 * @return array Abandonment record, or empty array.
+	 */
+	public static function get_active_abandonment_by_owner_user( $user_id ) {
+		$user_id = absint( $user_id );
+
+		if ( ! $user_id ) {
+			return [];
+		}
+
+		try {
+			$rows = Fns::DB()::select( 'abandonment_id' )
+				->from( CartRecoveryFns::$ca_abandonment_meta )
+				->where( 'meta_key', '=', CartRecoveryFns::OWNER_USER_META )
+				->andWhere( 'meta_value', '=', (string) $user_id )
+				->get();
+		} catch ( Exception $e ) {
+			return [];
+		}
+
+		$ids = array_map( 'absint', array_column( is_array( $rows ) ? $rows : [], 'abandonment_id' ) );
+		rsort( $ids );
+
+		foreach ( $ids as $id ) {
+			$abandonment = self::getCaAbandonmentByID( $id );
+
+			if ( ! empty( $abandonment ) && in_array( $abandonment['order_status'] ?? '', [ 'normal', 'abandoned' ], true ) ) {
+				return $abandonment;
+			}
+		}
+
+		return [];
+	}
+
+	/**
+	 * Update one record by ID and report whether the database accepted it.
+	 *
+	 * @param int   $abandonment_id Abandonment ID.
+	 * @param array $data           Column values.
+	 *
+	 * @return bool
+	 */
+	public static function update_abandonment_by_id( $abandonment_id, array $data ) {
+		global $wpdb;
+
+		$abandonment_id = absint( $abandonment_id );
+		$sanitized      = CartRecoveryFns::sanitize_abandonment_data( $data );
+		unset( $sanitized['time'] );
+
+		if ( ! $abandonment_id || empty( $sanitized ) ) {
+			return false;
+		}
+
+		try {
+			Fns::DB()::update( CartRecoveryFns::$ca_abandonment, $sanitized )
+				->where( 'id', '=', $abandonment_id )
+				->execute();
+		} catch ( Exception $e ) {
+			return false;
+		}
+
+		return empty( $wpdb->last_error ) && ! empty( self::getCaAbandonmentByID( $abandonment_id ) );
+	}
+
+	/**
+	 * Delete one record with its meta and email history.
+	 *
+	 * @param int $abandonment_id Abandonment ID.
+	 *
+	 * @return bool True when the record no longer exists.
+	 */
+	public static function delete_abandonment_cascade( $abandonment_id ) {
+		$abandonment_id = absint( $abandonment_id );
+
+		if ( ! $abandonment_id ) {
+			return false;
+		}
+
+		try {
+			Fns::DB()::delete( CartRecoveryFns::$ca_email_history )
+				->where( 'abandonment_id', '=', $abandonment_id )
+				->execute();
+			Fns::DB()::delete( CartRecoveryFns::$ca_abandonment_meta )
+				->where( 'abandonment_id', '=', $abandonment_id )
+				->execute();
+			Fns::DB()::delete( CartRecoveryFns::$ca_abandonment )
+				->where( 'id', '=', $abandonment_id )
+				->execute();
+		} catch ( Exception $e ) {
+			return false;
+		}
+
+		return empty( self::getCaAbandonmentByID( $abandonment_id ) );
 	}
 
 	/**
@@ -482,28 +584,6 @@ class CartRecoveryDB {
 		} catch ( Exception $e ) {
 			return false;
 		}
-	}
-	/**
-	 * Delete abandoned cart records for a given email with "normal" order status.
-	 *
-	 * This function looks up the abandoned cart sessions for the provided email
-	 * where the order status is "normal" and deletes the corresponding record.
-	 *
-	 * @param string $email The customer's email address.
-	 *
-	 * @return bool|mixed Returns the result of the deletion if a session is found, or false if no session exists.
-	 */
-	public static function deleteNormalAbandonedByEmail( $email ) {
-		$normal     = Fns::DB()::select( 'ca_session_id' )
-			->from( CartRecoveryFns::$ca_abandonment )
-			->where( 'order_status', '=', 'normal' )
-			->andWhere( 'email', '=', $email )
-			->get();
-		$session_id = ! empty( $normal[0] ) ? $normal[0]['ca_session_id'] : '';
-		if ( ! empty( $session_id ) ) {
-			return self::deleteCaAbandonmentBySessionId( $session_id );
-		}
-		return false;
 	}
 	/**
 	 * Get a cart abandonment record by ID.
@@ -539,6 +619,11 @@ class CartRecoveryDB {
 	public static function updateCaAbandonment( $whereKey, $whereValue, $data = [] ) {
 		try {
 			if ( empty( $whereKey ) || empty( $data ) ) {
+				return [];
+			}
+			// The WHERE value must be a plain scalar, never a PHP callable the query
+			// builder could invoke as a sub-query callback.
+			if ( ! is_scalar( $whereValue ) || is_callable( $whereValue ) ) {
 				return [];
 			}
 			$sanitized_data = CartRecoveryFns::sanitize_abandonment_data( $data );
@@ -992,6 +1077,11 @@ class CartRecoveryDB {
 	 * @return void
 	 */
 	public static function delete_sheduled( $sheduled_id ) {
+		// Only a plain positive ID may reach the WHERE clause.
+		$sheduled_id = is_scalar( $sheduled_id ) ? absint( $sheduled_id ) : 0;
+		if ( ! $sheduled_id ) {
+			return;
+		}
 		// Delete email history records.
 		Fns::DB()::delete( CartRecoveryFns::$ca_email_history )
 			->where( 'id', '=', $sheduled_id )

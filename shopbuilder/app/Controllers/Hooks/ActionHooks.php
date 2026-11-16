@@ -299,7 +299,7 @@ class ActionHooks {
 		}
 
 		$settings['share_platforms'] = $share_platforms;
-		$settings['layout']          = ! empty( $generalList['social_share']['share_icon_layout'] ) ? $generalList['social_share']['share_icon_layout'] : 1;
+		$settings['layout']          = ! empty( $generalList['social_share']['share_icon_layout'] ) ? $generalList['social_share']['share_icon_layout'] : 'share-layout1';
 		$settings['show_share_icon'] = 1;
 
 		/**

@@ -6,7 +6,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-29 09:12+0000\n"
+"POT-Creation-Date: 2026-11-16 08:55+0000\n"
 "X-Poedit-Basepath: ..\n"
 "X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
 "X-Poedit-SearchPath-0: .\n"
@@ -274,23 +274,23 @@ msgstr ""
 msgid "Action"
 msgstr ""
 
-#: ../app/Controllers/BuilderController.php:121, ../app/Controllers/Admin/AdminInit.php:96, ../app/Controllers/Admin/AdminInit.php:97, ../app/Elementor/Widgets/General/LogoSliderAndGrid/Controls.php:294
+#: ../app/Controllers/BuilderController.php:162, ../app/Controllers/Admin/AdminInit.php:95, ../app/Controllers/Admin/AdminInit.php:96, ../app/Elementor/Widgets/General/LogoSliderAndGrid/Controls.php:294
 msgid "ShopBuilder"
 msgstr ""
 
-#: ../app/Controllers/BuilderController.php:127
+#: ../app/Controllers/BuilderController.php:168
 msgid "Shopbuilder - General"
 msgstr ""
 
-#: ../app/Controllers/BuilderController.php:262
+#: ../app/Controllers/BuilderController.php:303
 msgid "ShopBuilder Icons"
 msgstr ""
 
-#: ../app/Controllers/BuilderController.php:383, ../app/Elementor/Widgets/Checkout/BillingForm.php:58, ../templates/shopify-checkout/checkout.php:62
+#: ../app/Controllers/BuilderController.php:424, ../app/Elementor/Widgets/Checkout/BillingForm.php:58, ../templates/shopify-checkout/checkout.php:62
 msgid "You must be logged in to checkout."
 msgstr ""
 
-#: ../app/Controllers/BuilderController.php:747, ../app/Controllers/BuilderController.php:748, ../app/Models/ElementList.php:1387
+#: ../app/Controllers/BuilderController.php:788, ../app/Controllers/BuilderController.php:789, ../app/Models/ElementList.php:1387
 msgid "Ajax Product Filters"
 msgstr ""
 
@@ -315,224 +315,224 @@ msgid "Shopbuilder cache has been successfully cleared."
 msgstr ""
 
 #. translators: %s template.
-#: ../app/Helpers/Fns.php:486
+#: ../app/Helpers/Fns.php:524
 msgid "%s does not exist."
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1351
+#: ../app/Helpers/Fns.php:1389
 msgid "Full size"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1352
+#: ../app/Helpers/Fns.php:1390
 msgid "Custom image size"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1368
+#: ../app/Helpers/Fns.php:1406
 msgid "Addon Layout"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1372, ../app/Elementor/Helper/ControlHelper.php:99
+#: ../app/Helpers/Fns.php:1410, ../app/Elementor/Helper/ControlHelper.php:99
 msgid "Grid Layout 1"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1373, ../app/Elementor/Helper/ControlHelper.php:104
+#: ../app/Helpers/Fns.php:1411, ../app/Elementor/Helper/ControlHelper.php:104
 msgid "Grid Layout 2"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1374, ../app/Elementor/Helper/ControlHelper.php:819
+#: ../app/Helpers/Fns.php:1412, ../app/Elementor/Helper/ControlHelper.php:819
 msgid "List Layout 1"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1375, ../app/Elementor/Helper/ControlHelper.php:823
+#: ../app/Helpers/Fns.php:1413, ../app/Elementor/Helper/ControlHelper.php:823
 msgid "List Layout 2"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1376, ../app/Elementor/Helper/ControlHelper.php:758
+#: ../app/Helpers/Fns.php:1414, ../app/Elementor/Helper/ControlHelper.php:758
 msgid "Slider Layout 1"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1377, ../app/Elementor/Helper/ControlHelper.php:763
+#: ../app/Helpers/Fns.php:1415, ../app/Elementor/Helper/ControlHelper.php:763
 msgid "Slider Layout 2"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1378
+#: ../app/Helpers/Fns.php:1416
 msgid "Category Single Layout 1"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1379, ../app/Elementor/Helper/ControlHelper.php:867
+#: ../app/Helpers/Fns.php:1417, ../app/Elementor/Helper/ControlHelper.php:867
 msgid "Category Layout 1"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1380, ../app/Elementor/Helper/ControlHelper.php:872
+#: ../app/Helpers/Fns.php:1418, ../app/Elementor/Helper/ControlHelper.php:872
 msgid "Category Layout 2"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1415, ../app/Controllers/Admin/Ajax/ModalTemplate.php:229
+#: ../app/Helpers/Fns.php:1453, ../app/Controllers/Admin/Ajax/ModalTemplate.php:229
 msgid "All Products"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1533
+#: ../app/Helpers/Fns.php:1571
 msgid "Product Category"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1545
+#: ../app/Helpers/Fns.php:1583
 msgid "All Categories"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1546
+#: ../app/Helpers/Fns.php:1584
 msgid "Sub-Categories by Parent"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1547
+#: ../app/Helpers/Fns.php:1585
 msgid "Select by ID"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1548
+#: ../app/Helpers/Fns.php:1586
 msgid "Manual Selection"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:1580
+#: ../app/Helpers/Fns.php:1618
 msgid "Nothing found"
 msgstr ""
 
 #. translators: %s is the number of reviews
-#: ../app/Helpers/Fns.php:1639
+#: ../app/Helpers/Fns.php:1677
 msgid "%s Review"
 msgid_plural "%s Reviews"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ../app/Helpers/Fns.php:1935
+#: ../app/Helpers/Fns.php:1973
 msgid "Default Image"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2424, ../app/Elementor/Helper/ControlHelper.php:1315
+#: ../app/Helpers/Fns.php:2462, ../app/Elementor/Helper/ControlHelper.php:1315
 msgid "Facebook"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2428, ../app/Elementor/Helper/ControlHelper.php:1319
+#: ../app/Helpers/Fns.php:2466, ../app/Elementor/Helper/ControlHelper.php:1319
 msgid "Twitter"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2432, ../app/Elementor/Helper/ControlHelper.php:1323
+#: ../app/Helpers/Fns.php:2470, ../app/Elementor/Helper/ControlHelper.php:1323
 msgid "Linkedin"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2436, ../app/Elementor/Helper/ControlHelper.php:1349
+#: ../app/Helpers/Fns.php:2474, ../app/Elementor/Helper/ControlHelper.php:1349
 msgid "Pinterest"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2440, ../app/Elementor/Helper/ControlHelper.php:1341
+#: ../app/Helpers/Fns.php:2478, ../app/Elementor/Helper/ControlHelper.php:1341
 msgid "Skype"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2444, ../app/Elementor/Helper/ControlHelper.php:1353
+#: ../app/Helpers/Fns.php:2482, ../app/Elementor/Helper/ControlHelper.php:1353
 msgid "Whatsapp"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2448, ../app/Elementor/Helper/ControlHelper.php:1361
+#: ../app/Helpers/Fns.php:2486, ../app/Elementor/Helper/ControlHelper.php:1361
 msgid "Reddit"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2452
+#: ../app/Helpers/Fns.php:2490
 msgid "Telegram"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2506
+#: ../app/Helpers/Fns.php:2545
 msgid "Share on Facebook"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2513
+#: ../app/Helpers/Fns.php:2552
 msgid "Share on Twitter"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2520
+#: ../app/Helpers/Fns.php:2559
 msgid "Share on Pinterest"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2527
+#: ../app/Helpers/Fns.php:2566
 msgid "Share on LinkedIn"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2534
+#: ../app/Helpers/Fns.php:2573
 msgid "Share on Skype"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2541
+#: ../app/Helpers/Fns.php:2580
 msgid "Share on Whatsapp"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2548
+#: ../app/Helpers/Fns.php:2587
 msgid "Share on Reddit"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2555
+#: ../app/Helpers/Fns.php:2594
 msgid "Share on Telegram"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2749, ../app/Controllers/Admin/Ajax/AdminSettings.php:144
+#: ../app/Helpers/Fns.php:2788, ../app/Controllers/Admin/Ajax/AdminSettings.php:144
 msgid "Section , block or options may be empty"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2756
+#: ../app/Helpers/Fns.php:2795
 msgid "No section or block found with given data"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2888
+#: ../app/Helpers/Fns.php:2927
 msgid "No changes found for update"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:2896, ../app/Controllers/Admin/Ajax/AdminSettings.php:179
+#: ../app/Helpers/Fns.php:2935, ../app/Controllers/Admin/Ajax/AdminSettings.php:179
 msgid "Successfully Saved"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:3183, ../app/Modules/Compare/CompareFns.php:63, ../app/Modules/WishList/WishlistFns.php:207, ../app/Elementor/Widgets/Controls/AddToCartSettings.php:592, ../app/Elementor/Widgets/Controls/CartTableSettings.php:821, ../app/Elementor/Widgets/Controls/CartTableSettings.php:977, ../app/Elementor/Widgets/Controls/PriceSettings.php:78, ../app/Elementor/Widgets/Controls/ProductsSettings.php:92, ../app/Elementor/Widgets/Archive/ProductFilters/Controls.php:66, ../app/Elementor/Widgets/Archive/ProductFilters/Controls.php:247, ../app/Elementor/Widgets/General/PricingTable/Controls.php:420, ../app/Elementor/Widgets/General/PricingTable/Controls.php:424
+#: ../app/Helpers/Fns.php:3222, ../app/Modules/Compare/CompareFns.php:63, ../app/Modules/WishList/WishlistFns.php:207, ../app/Elementor/Widgets/Controls/AddToCartSettings.php:592, ../app/Elementor/Widgets/Controls/CartTableSettings.php:821, ../app/Elementor/Widgets/Controls/CartTableSettings.php:977, ../app/Elementor/Widgets/Controls/PriceSettings.php:78, ../app/Elementor/Widgets/Controls/ProductsSettings.php:92, ../app/Elementor/Widgets/Archive/ProductFilters/Controls.php:66, ../app/Elementor/Widgets/Archive/ProductFilters/Controls.php:247, ../app/Elementor/Widgets/General/PricingTable/Controls.php:420, ../app/Elementor/Widgets/General/PricingTable/Controls.php:424
 msgid "Price"
 msgstr ""
 
 #. translators: %s: filter term name
-#: ../app/Helpers/Fns.php:3215
+#: ../app/Helpers/Fns.php:3254
 msgid "Remove %s"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:3225
+#: ../app/Helpers/Fns.php:3264
 msgid "Reset Filters"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:3269
+#: ../app/Helpers/Fns.php:3308
 msgid "Search"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:3272
+#: ../app/Helpers/Fns.php:3311
 msgid "Ratings"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:3275
+#: ../app/Helpers/Fns.php:3314
 msgid "Sale Filter"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:3561, ../app/Helpers/Fns.php:3554
+#: ../app/Helpers/Fns.php:3600, ../app/Helpers/Fns.php:3593
 msgid "404 Error"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:3862
+#: ../app/Helpers/Fns.php:3901
 msgid " Icon"
 msgstr ""
 
 #. translators: 1: required version, 2: link to the Plugins page
-#: ../app/Helpers/Fns.php:4041
+#: ../app/Helpers/Fns.php:4080
 msgid "To access all features and settings of this module, please ensure that \"%1$s\" is updated to version %2$s. %3$s"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:4053
+#: ../app/Helpers/Fns.php:4092
 msgid "Update to the latest version"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:4055
+#: ../app/Helpers/Fns.php:4094
 msgid "Go to the Plugin Page"
 msgstr ""
 
-#: ../app/Helpers/Fns.php:4056
+#: ../app/Helpers/Fns.php:4095
 msgid "from the Plugins page"
 msgstr ""
 
@@ -1985,7 +1985,7 @@ msgstr ""
 msgid "Switch on to enable product badges module."
 msgstr ""
 
-#: ../app/Models/ModuleList.php:1051, ../app/Models/ModuleList.php:1800, ../app/Controllers/Admin/AdminInit.php:107, ../app/Controllers/Admin/AdminInit.php:108, ../app/Controllers/Admin/PluginRow.php:46, ../app/Elementor/Widgets/Controls/MetaSettings.php:30, ../app/Elementor/Widgets/Controls/StockSettings.php:35, ../app/Elementor/Widgets/General/TeamMember/Controls.php:356
+#: ../app/Models/ModuleList.php:1051, ../app/Models/ModuleList.php:1800, ../app/Controllers/Admin/AdminInit.php:106, ../app/Controllers/Admin/AdminInit.php:107, ../app/Controllers/Admin/PluginRow.php:46, ../app/Elementor/Widgets/Controls/MetaSettings.php:30, ../app/Elementor/Widgets/Controls/StockSettings.php:35, ../app/Elementor/Widgets/General/TeamMember/Controls.php:356
 msgid "Settings"
 msgstr ""
 
@@ -3639,24 +3639,24 @@ msgstr ""
 msgid "Permission denied"
 msgstr ""
 
-#: ../app/Controllers/Admin/AdminInit.php:115, ../app/Controllers/Admin/AdminInit.php:116
+#: ../app/Controllers/Admin/AdminInit.php:114, ../app/Controllers/Admin/AdminInit.php:115
 msgid "Get Help"
 msgstr ""
 
-#: ../app/Controllers/Admin/AdminInit.php:123, ../app/Controllers/Admin/AdminInit.php:124
+#: ../app/Controllers/Admin/AdminInit.php:122, ../app/Controllers/Admin/AdminInit.php:123
 msgid "Themes"
 msgstr ""
 
 #. translators: %s: Elementor
-#: ../app/Controllers/Admin/AdminInit.php:225, ../app/Controllers/Admin/AdminInit.php:203
+#: ../app/Controllers/Admin/AdminInit.php:224, ../app/Controllers/Admin/AdminInit.php:202
 msgid "To build your WooCommerce pages, please Install and Activate the %s Plugin."
 msgstr ""
 
-#: ../app/Controllers/Admin/AdminInit.php:226, ../app/Controllers/Admin/AdminInit.php:204
+#: ../app/Controllers/Admin/AdminInit.php:225, ../app/Controllers/Admin/AdminInit.php:203
 msgid "Elementor Website Builder"
 msgstr ""
 
-#: ../app/Controllers/Admin/AdminInit.php:214
+#: ../app/Controllers/Admin/AdminInit.php:213
 msgid "Elementor is installed, but script loading is disabled. Please enable \"Load Elementor Scripts\" in the Advanced Optimization Settings."
 msgstr ""
 
@@ -4890,39 +4890,35 @@ msgid "Cart Abandonment"
 msgstr ""
 
 #. translators: %s: Coupon code
-#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:92
+#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:88
 msgid "Coupon \"%s\" was removed because not all eligible products are in your cart."
 msgstr ""
 
-#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:188
+#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:184
 msgid "Recovered Item"
 msgstr ""
 
-#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:189, ../app/Elementor/Widgets/Controls/SliderSettings.php:271, ../app/Elementor/Widgets/Controls/SliderSettings.php:286, ../app/Elementor/Widgets/Controls/SliderSettings.php:305
+#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:185, ../app/Elementor/Widgets/Controls/SliderSettings.php:271, ../app/Elementor/Widgets/Controls/SliderSettings.php:286, ../app/Elementor/Widgets/Controls/SliderSettings.php:305
 msgid "Yes"
 msgstr ""
 
-#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:293
+#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:390
 msgid "Your has been successfully unsubscribed."
 msgstr ""
 
-#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:409
+#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:506
 msgid "You have already completed this order."
 msgstr ""
 
-#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:444
+#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:549
 msgid "Your cart has been successfully restored."
 msgstr ""
 
-#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:478
-msgid "Session Missing"
-msgstr ""
-
-#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:596
+#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:737
 msgid "Abandoned cart updated successfully..."
 msgstr ""
 
-#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:596
+#: ../app/Modules/AbandonedCartRecovery/CartActivity.php:737
 msgid "Abandoned cart updated failed..."
 msgstr ""
 
@@ -5591,7 +5587,7 @@ msgstr ""
 msgid "Invalid taxonomy"
 msgstr ""
 
-#: ../app/Controllers/Admin/Notice/BlackFridayV2.php:133
+#: ../app/Controllers/Admin/Notice/BlackFridayV2.php:197
 msgid "User permission error"
 msgstr ""
 

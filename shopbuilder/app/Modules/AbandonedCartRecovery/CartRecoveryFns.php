@@ -51,6 +51,98 @@ class CartRecoveryFns {
 	 * @var string
 	 */
 	public static $ca_email_history = 'rtsb_ca_email_history';
+
+	/**
+	 * PHP session key holding the server-generated guest ownership ID.
+	 *
+	 * @var string
+	 */
+	const OWNER_SESSION_KEY = 'rtsb_ca_owner_session_id_v2';
+
+	/**
+	 * Legacy PHP session key; its value came from the browser and is never trusted.
+	 *
+	 * @var string
+	 */
+	const LEGACY_SESSION_KEY = 'rtsb_ca_session_id';
+
+	/**
+	 * Abandonment meta key holding the owning WordPress user ID.
+	 *
+	 * @var string
+	 */
+	const OWNER_USER_META = 'owner_user_id';
+
+	/**
+	 * Order meta key linking an order to the abandonment record it completes.
+	 *
+	 * @var string
+	 */
+	const ORDER_ABANDONMENT_META = '_rtsb_ca_abandonment_id';
+
+	/**
+	 * Order meta key holding the recovery email history ID of a restored cart.
+	 *
+	 * @var string
+	 */
+	const ORDER_HISTORY_META = '_rtsb_ca_email_history_id';
+
+	/**
+	 * Server-generated ownership ID of the current visitor's PHP session.
+	 *
+	 * @param bool $create Create one when the session has none.
+	 *
+	 * @return string 32 lowercase hex characters, or '' when unavailable.
+	 */
+	public static function owner_session_id( $create = false ) {
+		// Only an active, persisted session can hold ownership. Reading never starts
+		// a session: a browser without one owns nothing.
+		if ( ! Fns::start_session( $create ) ) {
+			return '';
+		}
+
+		$current = Fns::getSession( self::OWNER_SESSION_KEY );
+
+		if ( is_string( $current ) && preg_match( '/^[a-f0-9]{32}$/', $current ) ) {
+			return $current;
+		}
+
+		return $create ? self::rotate_owner_session_id() : '';
+	}
+
+	/**
+	 * Replace the current visitor's ownership ID with a fresh server-generated one.
+	 *
+	 * @return string The new ID, or '' when it could not be stored in the session.
+	 */
+	public static function rotate_owner_session_id() {
+		try {
+			$owner_id = bin2hex( random_bytes( 16 ) );
+		} catch ( \Exception $e ) {
+			return '';
+		}
+
+		if ( ! Fns::setSession( self::OWNER_SESSION_KEY, $owner_id ) ) {
+			return '';
+		}
+
+		Fns::removeSession( self::LEGACY_SESSION_KEY );
+
+		return Fns::getSession( self::OWNER_SESSION_KEY ) === $owner_id ? $owner_id : '';
+	}
+
+	/**
+	 * Drop the current visitor's ownership ID (e.g. on logout).
+	 *
+	 * @return void
+	 */
+	public static function clear_owner_session_id() {
+		if ( ! Fns::start_session( false ) ) {
+			return; // No session, nothing to clear; do not start one.
+		}
+		Fns::removeSession( self::OWNER_SESSION_KEY );
+		Fns::removeSession( self::LEGACY_SESSION_KEY );
+	}
 	/**
 	 * @param string       $key Default Attribute.
 	 * @param array|string $default Default.

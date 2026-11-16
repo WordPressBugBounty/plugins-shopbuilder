@@ -720,7 +720,7 @@ class Render {
 		if ( ! empty( $share_items ) && is_array( $share_items ) ) {
 			$arg['p_id']           = get_the_ID();
 			$arg['share_items']    = $share_items;
-			$arg['preset']         = $settings['layout'];
+			$arg['preset']         = ! empty( $settings['layout'] ) ? $settings['layout'] : 'share-layout1';
 			$arg['direction']      = ! empty( $settings['layout_direction'] ) ? $settings['layout_direction'] : 'horizontal';
 			$arg['show_icon']      = ! empty( $settings['show_share_icon'] );
 			$arg['show_text']      = ! empty( $settings['show_share_text'] );

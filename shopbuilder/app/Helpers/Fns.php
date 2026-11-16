@@ -171,18 +171,62 @@ class Fns {
 	}
 
 	/**
+	 * Start the plugin's PHP session with hardened cookie settings.
+	 *
+	 * @param bool $create Whether to start a new session when the browser has no session cookie yet.
+	 *
+	 * @return bool True when a session is active.
+	 */
+	public static function start_session( $create = true ) {
+		$status = session_status();
+
+		if ( PHP_SESSION_ACTIVE === $status ) {
+			return true;
+		}
+
+		if ( PHP_SESSION_NONE !== $status || headers_sent() ) {
+			return false;
+		}
+
+		if ( ! $create && ! isset( $_COOKIE[ session_name() ] ) ) {
+			return false;
+		}
+
+		return session_start(
+			[
+				'cookie_httponly'  => true,
+				'cookie_secure'    => is_ssl(),
+				'cookie_samesite'  => 'Lax',
+				'use_strict_mode'  => true,
+				'use_only_cookies' => true,
+			]
+		);
+	}
+
+	/**
+	 * Regenerate the session ID, keeping its data (e.g. after login).
+	 *
+	 * @return void
+	 */
+	public static function regenerate_session() {
+		if ( ! headers_sent() && self::start_session( false ) ) {
+			session_regenerate_id( true );
+		}
+	}
+
+	/**
 	 * Set Session
 	 *
 	 * @param string $name Name.
 	 * @param mixed  $value Value.
+	 *
+	 * @return bool True when the value is held by an active (persisted) session.
 	 */
 	public static function setSession( $name, $value ) {
-		if ( ! headers_sent() && session_status() == PHP_SESSION_NONE ) {
-			session_start();
-			$_SESSION[ $name ] = $value;
-		} else {
-			$_SESSION[ $name ] = $value;
-		}
+		$active            = self::start_session();
+		$_SESSION[ $name ] = $value;
+
+		return $active;
 	}
 
 	/**
@@ -190,12 +234,10 @@ class Fns {
 	 *
 	 * @param string $name Name.
 	 *
-	 * @return bool
+	 * @return mixed Null when the value does not exist.
 	 */
 	public static function getSession( $name ) {
-		if ( ! headers_sent() && session_status() == PHP_SESSION_NONE ) {
-			session_start();
-		}
+		self::start_session();
 		return $_SESSION[ $name ] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 	}
 	/**
@@ -204,12 +246,8 @@ class Fns {
 	 * @param string $name The name of the session variable to remove.
 	 */
 	public static function removeSession( $name ) {
-		if ( ! headers_sent() && session_status() == PHP_SESSION_NONE ) {
-			session_start();
-			unset( $_SESSION[ $name ] );
-		} else {
-			unset( $_SESSION[ $name ] );
-		}
+		self::start_session();
+		unset( $_SESSION[ $name ] );
 	}
 	/**
 	 * Gets the current timestamp in WordPress timezone.
@@ -2458,15 +2496,16 @@ class Fns {
 	/**
 	 * Get Social Share link HTML.
 	 *
-	 * @param int     $id Post ID.
-	 * @param array   $types Preset type.
-	 * @param string  $preset Style type.
-	 * @param boolean $show_icon Show icon.
-	 * @param boolean $show_text Show text.
+	 * @param int         $id Post ID.
+	 * @param array       $types Preset type.
+	 * @param string|null $preset Style type. Falls back to 'share-layout1' when empty.
+	 * @param boolean     $show_icon Show icon.
+	 * @param boolean     $show_text Show text.
 	 *
 	 * @return string
 	 */
-	public static function get_social_share_html( int $id, array $types, string $preset = 'default', $show_icon = true, $show_text = true ) {
+	public static function get_social_share_html( int $id, array $types, ?string $preset = 'share-layout1', $show_icon = true, $show_text = true ) {
+		$preset = ! empty( $preset ) ? $preset : 'share-layout1';
 		$attr   = [ 'postid' => $id ];
 		$output = '';
 

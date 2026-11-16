@@ -8,13 +8,13 @@ trait WhereClause
 {
     public function where($column, ?string $operator = null, $value = null): self
     {
-        if (is_callable($column)) {
+        if ($column instanceof \Closure) {
             call_user_func($column, $this);
             return $this;
         }
         $column = IdentifierValidator::validateColumnName($column);
         $operator = IdentifierValidator::validateOperator($operator);
-        if (is_callable($value)) {
+        if ($value instanceof \Closure) {
             $subQueryInstence = new SubQuery($this->db);
             call_user_func($value, $subQueryInstence);
             $subQuerySql = $subQueryInstence->getSql();
@@ -63,7 +63,7 @@ trait WhereClause
     public function andIn(string $column, ...$value): self
     {
         $column = IdentifierValidator::validateColumnName($column);
-        if (is_callable($value)) {
+        if ($value instanceof \Closure) {
             $subQueryInstence = new SubQuery($this->db);
             call_user_func($value, $subQueryInstence);
             $subQuerySql = $subQueryInstence->getSql();
@@ -83,7 +83,7 @@ trait WhereClause
     public function whereIn(string $column, ...$value): self
     {
         $column = IdentifierValidator::validateColumnName($column);
-        if (count($value) === 1 && is_callable($value[0])) {
+        if (count($value) === 1 && $value[0] instanceof \Closure) {
             $subQueryInstence = new SubQuery($this->db);
             call_user_func($value[0], $subQueryInstence);
             $subQuerySql = $subQueryInstence->getSql();

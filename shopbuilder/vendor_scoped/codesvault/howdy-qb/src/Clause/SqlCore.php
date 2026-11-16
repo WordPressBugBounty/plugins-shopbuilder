@@ -13,7 +13,7 @@ trait SqlCore
         }
         $this->sql['columns'] = '';
         foreach ($columns as $column) {
-            if (is_callable($column)) {
+            if ($column instanceof \Closure) {
                 $subQueryInstence = new SubQuery($this->db);
                 call_user_func($column, $subQueryInstence);
                 $alias = $subQueryInstence->columnAlias();
@@ -122,6 +122,10 @@ trait SqlCore
     public function max(string $column, string $alias = ''): self
     {
         return $this->addAggregate('MAX', $column, $alias);
+    }
+    public function sum(string $column, string $alias = ''): self
+    {
+        return $this->addAggregate('SUM', $column, $alias);
     }
     protected function addAggregate(string $function, string $column, string $alias): self
     {

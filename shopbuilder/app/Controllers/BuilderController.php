@@ -91,14 +91,55 @@ class BuilderController {
 			'init',
 			function () {
 				if ( Fns::should_load_elementor_scripts() ) {
-					add_action( 'elementor/elements/categories_registered', [ $this, 'add_elementor_widget_categories' ] );
-					add_action( 'elementor/widgets/register', [ $this, 'init_widgets' ] );
-					add_action( 'elementor/controls/register', [ $this, 'init_controls' ] );
+					// Elementor can build these registries before this `init` callback runs
+					// (Elementor Pro 4.4+ MCP abilities build the control and category registries at init:5),
+					// so register right away when that already happened instead of waiting for a hook that won't fire again.
+					if ( did_action( 'elementor/elements/categories_registered' ) ) {
+						// Categories depend on the edited template (e.g. "ShopBuilder - Product Page"), which
+						// is unknown this early, so add them once the editor has loaded the edited post.
+						add_action( 'elementor/editor/init', [ $this, 'add_editor_widget_categories' ] );
+					} else {
+						add_action( 'elementor/elements/categories_registered', [ $this, 'add_elementor_widget_categories' ] );
+					}
+					$this->on_elementor_registry( 'elementor/widgets/register', 'widgets_manager', [ $this, 'init_widgets' ] );
+					$this->on_elementor_registry( 'elementor/controls/register', 'controls_manager', [ $this, 'init_controls' ] );
 					add_filter( 'elementor/editor/localize_settings', [ $this, 'promotePremiumWidgets' ] );
 					add_action( 'elementor/icons_manager/additional_tabs', [ $this, 'rtsb_icons' ] );
 				}
 			}
 		);
+	}
+
+	/**
+	 * Run a registration callback on an Elementor registry hook, or immediately
+	 * when Elementor has already fired that hook in this request.
+	 *
+	 * @param string   $hook     Elementor registry action, e.g. 'elementor/controls/register'.
+	 * @param string   $manager  \Elementor\Plugin property holding the manager the hook passes.
+	 * @param callable $callback Registration callback.
+	 *
+	 * @return void
+	 */
+	private function on_elementor_registry( $hook, $manager, $callback ) {
+		if ( did_action( $hook ) && isset( \Elementor\Plugin::$instance->{$manager} ) ) {
+			call_user_func( $callback, \Elementor\Plugin::$instance->{$manager} );
+
+			return;
+		}
+
+		add_action( $hook, $callback );
+	}
+
+	/**
+	 * Add the widget categories once the Elementor editor has loaded the edited post.
+	 *
+	 * Used when Elementor built its category registry before ShopBuilder hooked in,
+	 * so the builder template type (and its category) can be resolved from the edited post.
+	 *
+	 * @return void
+	 */
+	public function add_editor_widget_categories() {
+		$this->add_elementor_widget_categories( \Elementor\Plugin::$instance->elements_manager );
 	}
 
 	/**

@@ -1,6 +1,11 @@
 <?php
+/**
+ * Contract every AI service adapter implements.
+ *
+ * @package RadiusTheme\SB
+ */
 
-namespace RadiusTheme\SB\AI\AIServices\Interface;
+namespace RadiusTheme\SB\AI\AIServices\Contracts;
 
 /**
  * Interface AIServiceInterface

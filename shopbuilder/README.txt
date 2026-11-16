@@ -4,7 +4,7 @@ Donate link:
 Tags: Elementor, Woocommerce Builder, Elementor Woocommerce Builder, Woocommerce, Woocommerce Product
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 3.4.3
+Stable tag: 3.4.4
 Requires PHP: 7.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
@@ -424,47 +424,14 @@ If you like the ShopBuilder Plugin, then consider checking out our other WordPre
 
 == Changelog ==
 
-= 3.4.3 (Oct 29, 2026) =
-* Fix: Module settings repeaters now keep a value of 0 instead of clearing it on reload (e.g. Currency Switcher "Number of Decimals")
-* Fix: Deactivated Product Page templates no longer keep rendering on their selected product
-* Fix: Fatal error "Call to undefined function getmypid()" while building asset bundles on hosts that disable the function
-* Fix: Fatal error while updating from an older version - asset bundles are no longer rebuilt during the update itself, but on the next page load
-* Fix: Checkout Fields Editor - a phone marked required now shows and validates as required on the checkout instead of being re-labelled "(optional)" by WooCommerce
-* Fix: Checkout Fields Editor - checkout could not be completed in 14 countries (UAE, Nigeria, Bahamas and others) where WooCommerce hides the postcode field but it was still required
-* Fix: Checkout Fields Editor - the country field is always required, matching WooCommerce, instead of showing an asterisk the server did not enforce
-* Improvement: Templates Builder list "Set as Active" column is now sortable, so active templates can be grouped at the top
-* Improvement: Template Settings shows the Pro template types (My Account, Thank You, Quick View, Popup, Mega Menu, Brand/Tag Archive) as disabled options, grouped under "Available in Pro"
-* Fix: Editing a template whose type belongs to a deactivated plugin no longer rewrites its type to Shop/Archive on save
-* Improvement: More reliable asset optimization - safer bundle generation, per page type bundles, and automatic fallback to the unbundled CSS/JS
-* Security: AI provider API keys are now encrypted at rest and never sent to the browser - the settings page shows only a configured state, with Replace and Remove actions, and prompts you to re-enter a key it can no longer read
-
-= 3.4.2 (Aug 15, 2026) =
-* New: Order Review widget can show an editable quantity selector on the checkout page
-* Fix: PHP 8.5 deprecation notice ("Using null as an array offset") from the ShopBuilder admin bar cache menu
-* Security: Fixed a reflected XSS in the Product Archive widget where a crafted search term could break out of the data-rtsb-ajax attribute and inject event handlers (affects 3.4.1 and earlier)
-* Fix: Search terms containing quotes, apostrophes, ampersands or non-Latin characters are now preserved correctly by Ajax load more, pagination and filters on search result pages
-* Improvement: Faster mobile LCP on product archives - fetchpriority=high on the first row of images, and a CSS failsafe reveals the grid without waiting for JavaScript
-* Improvement: Icon font stylesheet no longer render-blocking (loads non-blocking with noscript fallback)
-* Fix: Add to Cart widget Variation style controls now work with the Variation Swatches module
-* Fix: Module settings repeater fields (e.g. Volume Discount rules) no longer jump the cursor to the end of the input while typing
-* Fix: Product Filters widget no longer renders blank on category archives when a persistent object cache is active
-* Fix: Fatal error "Cannot declare class MatthiasMullie\Minify\JS" when another plugin bundles the same library - bundled dependencies are namespaced again
-* Fix: Product widgets now fall back to the default layout instead of rendering nothing and printing a "load_template was called incorrectly" notice when a theme or addon layout is no longer available
-* Fix: Product Filters category counts no longer shrink to an overlap of the selected category, and sibling categories are no longer hidden, when a category filter is applied on the shop page
-
-= 3.4.1 (Aug 10, 2026) =
-* Fix: Archive/Shop builder widgets no longer disappear on the frontend when Elementor Pro is active
-* Fix: Loaded the Elementor V4 atomic (container/flexbox) styles for builder templates on shop, archive, cart, checkout and product pages
-
-= 3.4.0 (Aug 02, 2026) =
-* New: Scoped all bundled Composer dependencies with PHP-Scoper to prevent conflicts with other plugins
-* Fix: Product Images widget lightbox icon now renders in the Elementor editor instead of the default magnifier
-* Fix: Add to Cart no longer shows the "Product Added" notice twice on a single click
-* Update: Product Badges widget controls rearranged
-* Update: Variation Gallery now updates smoothly without flickering when switching variations
-* Update: Variation Gallery skips re-rendering when the selected variation's images are already loaded, just sliding to the correct image
-* Add: "No Effect" option for the Variation Gallery Change Effect setting
-* Fix: Variation Gallery now falls back to the parent product's featured image when a variation has no image of its own
+= 3.4.4 (Nov 16, 2026) =
+* Security: Hardened the bundled database query builder so request values can never run as PHP functions and expose database details.
+* Security: Abandoned Cart Recovery - a visitor can update or remove only their own tracked cart, completed orders close only the cart they came from, and the scheduled email delete and reschedule actions accept only valid IDs.
+* Security: Removed an outdated copy of the plugin that was accidentally bundled in the assets folder.
+* Fix: AI content generation no longer stops with a fatal error on PHP 7.4.
+* Fix: Social Share widget no longer causes a fatal error on PHP 8 when no layout is selected.
+* Fix: Widgets and controls now register correctly when Elementor initializes before ShopBuilder.
+* Fix: Updated Variation Gallery template version headers to resolve WooCommerce outdated template warnings.
 
 [See changelog for all versions.](https://raw.githubusercontent.com/radiustheme/changelog/refs/heads/main/shopbuilder.txt)
 

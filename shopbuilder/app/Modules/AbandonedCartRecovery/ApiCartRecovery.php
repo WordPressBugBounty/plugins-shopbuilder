@@ -158,7 +158,7 @@ class ApiCartRecovery {
 	 */
 	public function delete_scheduled_Emails( WP_REST_Request $request ) {
 		$body        = $request->get_json_params();
-		$sheduled_id = $body['id'] ?? 0;
+		$sheduled_id = $this->positive_id( $body['id'] ?? 0 );
 		$deleted     = false;
 		if ( $sheduled_id ) {
 			CartRecoveryDB::delete_sheduled( $sheduled_id );
@@ -180,7 +180,7 @@ class ApiCartRecovery {
 	 */
 	public function reschedule_emails( WP_REST_Request $request ) {
 		$body       = $request->get_json_params();
-		$id         = $body['id'] ?? 0;
+		$id         = $this->positive_id( $body['id'] ?? 0 );
 		$reschedule = false;
 		if ( $id ) {
 			CartRecoveryDB::reshedule_email( $id );
@@ -192,6 +192,25 @@ class ApiCartRecovery {
 			],
 			201
 		);
+	}
+
+	/**
+	 * Normalize a request ID to a positive integer.
+	 *
+	 * Only a positive integer or a string of digits is accepted. Anything else
+	 * (zero, negatives, malformed strings, arrays, callable names) yields 0 so it
+	 * never reaches the query builder.
+	 *
+	 * @param mixed $value Raw request value.
+	 *
+	 * @return int Positive ID, or 0 when invalid.
+	 */
+	private function positive_id( $value ): int {
+		if ( ! is_int( $value ) && ! is_string( $value ) ) {
+			return 0;
+		}
+
+		return preg_match( '/^[1-9][0-9]*$/D', (string) $value ) ? absint( $value ) : 0;
 	}
 	/**
 	 * Handle POST: creates/updates templates and returns a message string

@@ -49,11 +49,7 @@ class CartActivity {
 		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
 			return;
 		}
-		$session_id  = Fns::getSession( 'rtsb_ca_session_id' );
-		$abandonment = null;
-		if ( ! empty( $session_id ) ) {
-			$abandonment = CartRecoveryDB::getCaAbandonmentBySessionId( $session_id );
-		}
+		$abandonment = $this->find_owned_abandonment( CartRecoveryFns::owner_session_id(), get_current_user_id() )['abandonment'];
 		if ( empty( $abandonment ) ) {
 			return;
 		}
@@ -207,44 +203,145 @@ class CartActivity {
 		if ( ! in_array( $new_status, [ 'completed', 'processing' ], true ) ) {
 			return;
 		}
-		// Get session ID if available.
-		$session_id  = Fns::getSession( 'rtsb_ca_session_id' );
-		$abandonment = null;
-		if ( ! is_admin() && ! empty( $session_id ) ) {
-			$abandonment = CartRecoveryDB::getCaAbandonmentBySessionId( $session_id );
+		if ( ! $order instanceof WC_Order ) {
+			$order = wc_get_order( $order_id );
 		}
-		$email = $order->get_billing_email();
-		if ( ! $abandonment ) {
-			$abandonment = CartRecoveryDB::getCaAbandonmentByEmail( $email );
-		}
-		if ( ! $abandonment ) {
+		if ( ! $order instanceof WC_Order ) {
 			return;
 		}
-		if ( ! empty( $session_id ) ) {
-			$abandonment = CartRecoveryDB::getCaAbandonmentBySessionId( $session_id );
-			if ( ! empty( $abandonment['id'] ) ) {
-				CartRecoveryDB::updateCaAbandonmentById( $abandonment['id'], [ 'order_status' => 'completed' ] );
-				$time = gmdate( 'Y-m-d H:i:s', Fns::currentTimestampUTC() );
-				CartRecoveryDB::update_ca_abandonment_meta( $abandonment['id'], 'completed_time', $time );
-				CartRecoveryDB::delete_unnecessery_email_history_for_abandonment( $abandonment['id'] );
-				CartRecoveryDB::delete_abandonment_meta( $abandonment['id'], 'lost_time' );
-				// Reset tracking session so a returning customer starts a fresh abandonment record.
-				Fns::removeSession( 'rtsb_ca_session_id' );
-			}
-			$notifyToAdmin = 'on' === CartRecoveryFns::get_options( 'notify_recovery_to_admin', 'on' );
-			if ( ! empty( $abandonment['id'] ) && $notifyToAdmin ) {
-				$recovery_email = RecoveryEmail::instance();
-				$recovery_email->send_recovery_notice_to_admin( $order );
-			}
+		// Only the record linked to this order at checkout is completed. The
+		// billing email and the current request's session are never used here:
+		// the status may change in wp-admin, a payment webhook or a cron job.
+		$abandonment_id = absint( $order->get_meta( CartRecoveryFns::ORDER_ABANDONMENT_META ) );
+		if ( ! $abandonment_id ) {
+			return;
 		}
-		// Delete normal abandoned cart records for this email.
-		if ( $email ) {
-			CartRecoveryDB::deleteNormalAbandonedByEmail( $email );
+		$abandonment = CartRecoveryDB::getCaAbandonmentByID( $abandonment_id );
+		if ( empty( $abandonment ) || ! in_array( $abandonment['order_status'] ?? '', [ 'normal', 'abandoned' ], true ) ) {
+			return;
 		}
-		$history_id = Fns::getSession( 'rtsb_ca_email_history_id' );
-		if ( $history_id ) {
+		if ( ! CartRecoveryDB::update_abandonment_by_id( $abandonment_id, [ 'order_status' => 'completed' ] ) ) {
+			return;
+		}
+		$time = gmdate( 'Y-m-d H:i:s', Fns::currentTimestampUTC() );
+		CartRecoveryDB::update_ca_abandonment_meta( $abandonment_id, 'completed_time', $time );
+		CartRecoveryDB::delete_unnecessery_email_history_for_abandonment( $abandonment_id );
+		CartRecoveryDB::delete_abandonment_meta( $abandonment_id, 'lost_time' );
+
+		$history_id = absint( $order->get_meta( CartRecoveryFns::ORDER_HISTORY_META ) );
+		$history    = $history_id ? CartRecoveryDB::get_history_by_id( $history_id ) : [];
+		if ( ! empty( $history ) && absint( $history['abandonment_id'] ?? 0 ) === $abandonment_id ) {
 			CartRecoveryDB::update_scheduled_email_history( $history_id, [ 'action' => 'Completed' ] );
 		}
+
+		// Reset tracking only in the buyer's own request, so a returning customer
+		// starts a fresh record. Never in wp-admin, cron or webhooks.
+		if ( ! is_admin() && ! wp_doing_cron() ) {
+			$owner_id = CartRecoveryFns::owner_session_id();
+			if ( '' !== $owner_id && hash_equals( (string) $abandonment['ca_session_id'], $owner_id ) ) {
+				CartRecoveryFns::clear_owner_session_id();
+			}
+		}
+
+		if ( 'on' === CartRecoveryFns::get_options( 'notify_recovery_to_admin', 'on' ) ) {
+			RecoveryEmail::instance()->send_recovery_notice_to_admin( $order );
+		}
+	}
+
+	/**
+	 * Link a checkout order to the abandonment record the buyer owns.
+	 *
+	 * Runs inside the buyer's own checkout request (classic checkout and the
+	 * Store API), so ownership can be proven; cart_abandonment_on_status_change()
+	 * later completes only the linked record.
+	 *
+	 * @param WC_Order $order Order being created or updated by checkout.
+	 *
+	 * @return void
+	 */
+	public function link_order_to_abandonment( $order ) {
+		if ( ! $order instanceof WC_Order || ( is_admin() && ! wp_doing_ajax() ) ) {
+			return;
+		}
+
+		$abandonment = $this->find_owned_abandonment( CartRecoveryFns::owner_session_id(), get_current_user_id() )['abandonment'];
+
+		if ( empty( $abandonment['id'] ) || ! in_array( $abandonment['order_status'] ?? '', [ 'normal', 'abandoned' ], true ) ) {
+			$order->delete_meta_data( CartRecoveryFns::ORDER_ABANDONMENT_META );
+			$order->delete_meta_data( CartRecoveryFns::ORDER_HISTORY_META );
+			return;
+		}
+
+		$abandonment_id = absint( $abandonment['id'] );
+		$order->update_meta_data( CartRecoveryFns::ORDER_ABANDONMENT_META, $abandonment_id );
+
+		$history_id = absint( Fns::getSession( 'rtsb_ca_email_history_id' ) );
+		$history    = $history_id ? CartRecoveryDB::get_history_by_id( $history_id ) : [];
+
+		if ( ! empty( $history ) && absint( $history['abandonment_id'] ?? 0 ) === $abandonment_id ) {
+			$order->update_meta_data( CartRecoveryFns::ORDER_HISTORY_META, $history_id );
+		} else {
+			$order->delete_meta_data( CartRecoveryFns::ORDER_HISTORY_META );
+		}
+	}
+
+	/**
+	 * Regenerate the PHP session ID after login, keeping its data.
+	 *
+	 * @return void
+	 */
+	public function regenerate_session_on_login() {
+		Fns::regenerate_session();
+	}
+
+	/**
+	 * Forget the visitor's abandoned-cart ownership on logout.
+	 *
+	 * @return void
+	 */
+	public function clear_ownership_on_logout() {
+		CartRecoveryFns::clear_owner_session_id();
+	}
+
+	/**
+	 * Find the abandonment record the current visitor owns.
+	 *
+	 * A record with an owning user belongs only to that logged-in user. Any other
+	 * record belongs only to the session holding its server-generated owner ID.
+	 * Email addresses and browser-supplied IDs are never used.
+	 *
+	 * @param string $owner_id Server-side owner session ID, or ''.
+	 * @param int    $user_id  Current user ID, 0 for guests.
+	 *
+	 * @return array{abandonment: array, foreign: bool} The owned record (or empty), and
+	 *               whether the session's record belongs to another user.
+	 */
+	private function find_owned_abandonment( $owner_id, $user_id ) {
+		$user_id = absint( $user_id );
+		$result  = [
+			'abandonment' => [],
+			'foreign'     => false,
+		];
+
+		if ( '' !== $owner_id ) {
+			$by_session = CartRecoveryDB::getCaAbandonmentBySessionId( $owner_id );
+
+			if ( ! empty( $by_session['id'] ) && hash_equals( (string) $by_session['ca_session_id'], $owner_id ) ) {
+				$owner_user = CartRecoveryDB::get_owner_user_id( $by_session['id'] );
+
+				if ( $owner_user && $owner_user !== $user_id ) {
+					$result['foreign'] = true;
+				} else {
+					$result['abandonment'] = $by_session;
+				}
+			}
+		}
+
+		if ( empty( $result['abandonment'] ) && $user_id ) {
+			$result['abandonment'] = CartRecoveryDB::get_active_abandonment_by_owner_user( $user_id );
+		}
+
+		return $result;
 	}
 
 	/**
@@ -416,15 +513,23 @@ class CartActivity {
 				'abandonment_id' => $abandonment_id,
 			]
 		);
-		Fns::removeSession( 'rtsb_ca_session_id' );
-		Fns::setSession( 'rtsb_ca_session_id', $abandonment['ca_session_id'] );
+		// The signed link proves access to the recovery email, so a guest record is
+		// bound to this browser's server-generated owner ID. A record owned by a user
+		// account is never re-bound: its cart is restored, its ownership is unchanged.
+		$owner_user = CartRecoveryDB::get_owner_user_id( $abandonment_id );
+		if ( ! $owner_user ) {
+			$owner_id = CartRecoveryFns::owner_session_id( true );
+			if ( '' !== $owner_id ) {
+				CartRecoveryDB::update_abandonment_by_id( $abandonment_id, [ 'ca_session_id' => $owner_id ] );
+			}
+		}
 		foreach ( $abandoned_cart as $cart_item ) {
 			$product_id     = $cart_item['product_id'];
 			$quantity       = $cart_item['quantity'];
 			$variation_id   = ! empty( $cart_item['variation_id'] ) ? $cart_item['variation_id'] : 0;
 			$variation      = ! empty( $cart_item['variation'] ) ? $cart_item['variation'] : [];
 			$cart_item_data = [
-				'rtsb_restored_item' => $abandonment['email'],
+				'rtsb_restored_item' => 'yes',
 			];
 			WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variation, $cart_item_data );
 		}
@@ -471,16 +576,15 @@ class CartActivity {
 		$cart_total  = WC()->cart->total;
 		$items_count = WC()->cart->get_cart_contents_count(); // Total items including quantities.
 
-		$session_id = isset( $_POST['sessionId'] ) ? sanitize_text_field( wp_unslash( $_POST['sessionId'] ) ) : '';
-		$user_email = isset( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '';
-		if ( empty( $session_id ) ) {
-			$return = [
-				'message' => esc_html__( 'Session Missing', 'shopbuilder' ),
-			];
-			wp_send_json_success( $return );
+		// Ownership comes only from server-side state: the server-generated owner ID
+		// in the PHP session, or the logged-in user. A posted sessionId (still sent by
+		// older cached scripts) and the email address never identify a record.
+		$raw_email  = isset( $_POST['email'] ) && is_string( $_POST['email'] ) ? wp_unslash( $_POST['email'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$user_email = sanitize_email( $raw_email );
+		if ( ! is_email( $user_email ) ) {
+			$this->send_tracking_response( false );
 		}
-		Fns::removeSession( 'rtsb_ca_session_id' );
-		Fns::setSession( 'rtsb_ca_session_id', $session_id );
+		$user_id        = get_current_user_id();
 		$draft_order_id = WC()->session->get( 'store_api_draft_order' );
 		$other_fields   = [
 			'first_name'     => sanitize_text_field( wp_unslash( $_POST['first_name'] ?? '' ) ),
@@ -523,21 +627,6 @@ class CartActivity {
 		}
 
 		$other_fields['full_name'] = $other_fields['first_name'] . ' ' . $other_fields['last_name'];
-		// Verify if email is already exists.
-		$session_checkout_details = CartRecoveryDB::getCaAbandonmentBySessionId( $session_id );
-		if ( empty( $session_checkout_details ) ) {
-			$session_checkout_details = CartRecoveryDB::getCaAbandonmentByEmail( $user_email );
-			if (
-				! empty( $session_checkout_details['ca_session_id'] )
-				&& in_array( $session_checkout_details['order_status'], [ 'normal', 'abandoned' ], true )
-			) {
-				$session_id = $session_checkout_details['ca_session_id'];
-				Fns::setSession( 'rtsb_ca_session_id', $session_id );
-			} else {
-				// Prior cart for this email is already completed/lost: start a fresh record.
-				$session_checkout_details = [];
-			}
-		}
 
 		$cart_items = [];
 
@@ -558,7 +647,7 @@ class CartActivity {
 		$applied_coupons = WC()->cart->get_applied_coupons();
 		$coupon_code     = ! empty( $applied_coupons ) ? implode( ', ', $applied_coupons ) : '';
 
-		$checkout_details  = [
+		$checkout_details = [
 			'cart_contents' => $cart_items,
 			'cart_total'    => $cart_total ,
 			'other_fields'  => $other_fields ,
@@ -567,34 +656,86 @@ class CartActivity {
 			'checkout_id'   => wc_get_page_id( 'checkout' ), // I don't know what is this for.
 			'coupon_code'   => $coupon_code,
 			'email'         => $user_email,
-			'ca_session_id' => $session_id,
+			'ca_session_id' => '',
 			'time'          => gmdate( 'Y-m-d H:i:s', Fns::currentTimestampUTC() ),
 		];
-		 $checkout_details = apply_filters( 'rtsb/ca/abandoned/data', $checkout_details );
-		$status            = false;
+		$checkout_details = apply_filters( 'rtsb/ca/abandoned/data', $checkout_details );
+
 		if ( $checkout_details['cart_total'] > 0 ) {
-			if ( ! empty( $session_checkout_details ) && in_array( $session_checkout_details['order_status'], [ 'normal' ,'abandoned' ], true ) ) {
-				unset(
-					$checkout_details['ca_session_id'],
-					$checkout_details['order_status'],
-				);
-				if ( 'normal' !== $session_checkout_details['order_status'] ) {
-					unset(
-						$checkout_details['cart_contents'],
-						$checkout_details['time']
-					);
-				}
-				$status = CartRecoveryDB::updateCaAbandonmentBySessionId( $session_id, $checkout_details );
-			} else {
-				// No trackable record (none, or previous one already completed/lost): start fresh.
-				$status = CartRecoveryDB::insertCaAbandonment( $checkout_details );
-			}
+			$status = $this->save_owned_abandonment( $checkout_details, $user_id );
 		} else {
-			$status = CartRecoveryDB::deleteCaAbandonmentBySessionId( $session_id );
+			// An empty cart removes only the caller's own active record.
+			$abandonment = $this->find_owned_abandonment( CartRecoveryFns::owner_session_id(), $user_id )['abandonment'];
+			$status      = ! empty( $abandonment['id'] )
+				&& in_array( $abandonment['order_status'] ?? '', [ 'normal', 'abandoned' ], true )
+				&& CartRecoveryDB::delete_abandonment_cascade( $abandonment['id'] );
 		}
-		$return = [
-			'message' => $status ? esc_html__( 'Abandoned cart updated successfully...', 'shopbuilder' ) : esc_html__( 'Abandoned cart updated failed...', 'shopbuilder' ),
-		];
-		wp_send_json_success( $return );
+		$this->send_tracking_response( $status );
+	}
+
+	/**
+	 * Update the caller's own record, or create one owned by the caller.
+	 *
+	 * @param array $checkout_details Record data built from the current cart.
+	 * @param int   $user_id          Current user ID, 0 for guests.
+	 *
+	 * @return bool Whether the record was persisted.
+	 */
+	private function save_owned_abandonment( array $checkout_details, $user_id ) {
+		$owner_id = CartRecoveryFns::owner_session_id( true );
+		if ( '' === $owner_id ) {
+			return false; // Without a persisted owner ID nothing can be owned.
+		}
+
+		$owned = $this->find_owned_abandonment( $owner_id, $user_id );
+		if ( $owned['foreign'] ) {
+			// This browser's session points at another account's record: start a new
+			// identity rather than touching it.
+			$owner_id = CartRecoveryFns::rotate_owner_session_id();
+			if ( '' === $owner_id ) {
+				return false;
+			}
+		}
+
+		$abandonment = $owned['abandonment'];
+		if ( ! empty( $abandonment['id'] ) && in_array( $abandonment['order_status'] ?? '', [ 'normal', 'abandoned' ], true ) ) {
+			unset( $checkout_details['ca_session_id'], $checkout_details['order_status'] );
+			if ( 'normal' !== $abandonment['order_status'] ) {
+				unset( $checkout_details['cart_contents'], $checkout_details['time'] );
+			}
+			$saved = CartRecoveryDB::update_abandonment_by_id( $abandonment['id'], $checkout_details );
+			if ( $saved && $user_id && ! CartRecoveryDB::get_owner_user_id( $abandonment['id'] ) ) {
+				// Same session that created the guest record, now logged in.
+				CartRecoveryDB::update_ca_abandonment_meta( $abandonment['id'], CartRecoveryFns::OWNER_USER_META, (string) $user_id );
+			}
+			return $saved;
+		}
+
+		// No active owned record (none, or the previous one is completed/lost).
+		$checkout_details['ca_session_id'] = $owner_id;
+		CartRecoveryDB::insertCaAbandonment( $checkout_details );
+		$created = CartRecoveryDB::getCaAbandonmentBySessionId( $owner_id );
+		if ( empty( $created['id'] ) || ! hash_equals( (string) $created['ca_session_id'], $owner_id ) ) {
+			return false;
+		}
+		if ( $user_id ) {
+			CartRecoveryDB::update_ca_abandonment_meta( $created['id'], CartRecoveryFns::OWNER_USER_META, (string) $user_id );
+		}
+		return true;
+	}
+
+	/**
+	 * Send the tracker's generic response; it never reveals other records.
+	 *
+	 * @param bool $status Whether the caller's record was saved or removed.
+	 *
+	 * @return void
+	 */
+	private function send_tracking_response( $status ) {
+		wp_send_json_success(
+			[
+				'message' => $status ? esc_html__( 'Abandoned cart updated successfully...', 'shopbuilder' ) : esc_html__( 'Abandoned cart updated failed...', 'shopbuilder' ),
+			]
+		);
 	}
 }

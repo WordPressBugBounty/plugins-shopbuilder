@@ -1,9 +1,14 @@
 <?php
+/**
+ * Gemini service adapter.
+ *
+ * @package RadiusTheme\SB
+ */
 
 namespace RadiusTheme\SB\AI\AIServices;
 
 use RadiusTheme\SB\AI\AIFns;
-use RadiusTheme\SB\AI\AIServices\Interface\AIServiceInterface;
+use RadiusTheme\SB\AI\AIServices\Contracts\AIServiceInterface;
 
 /**
  * Class GeminiAdapter
