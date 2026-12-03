@@ -871,18 +871,25 @@ class BuilderCpt {
 	/**
 	 * Restrict the preview access.
 	 *
+	 * Only users who can edit a template may view it directly (permalink, query,
+	 * embed or preview URL). Everyone else is redirected and the request ends
+	 * before the template renders. The `rtsb/builder/preview/access` filter can
+	 * keep the URL reachable (developer mode), but never grants builder preview
+	 * mode: widgets then render as on the storefront.
+	 *
 	 * @return void
 	 */
 	public function restrict_preview_access() {
+		if ( ! BuilderFns::is_builder_preview() || BuilderFns::current_user_can_preview_template() ) {
+			return;
+		}
+
 		if ( ! apply_filters( 'rtsb/builder/preview/access', true ) ) {
 			return;
 		}
 
-		if ( is_singular( 'rtsb_builder' ) ) {
-			if ( ! is_user_logged_in() ) {
-				wp_safe_redirect( home_url() );
-			}
-		}
+		wp_safe_redirect( home_url() );
+		exit;
 	}
 
 	/**

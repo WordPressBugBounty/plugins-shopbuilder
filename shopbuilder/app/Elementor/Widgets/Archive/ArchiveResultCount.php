@@ -57,15 +57,48 @@ class ArchiveResultCount extends ElementorWidgetBase {
 			'controllers' => $controllers,
 		];
 
-		if ( BuilderFns::is_builder_preview() ) { ?>
-			<div class="rtsb-archive-result-count">
-				<p class="woocommerce-result-count"><?php esc_html_e( 'Showing all results', 'shopbuilder' ); ?></p>
-			</div>
-			<?php
+		if ( BuilderFns::is_builder_preview() ) {
+			echo '<div class="rtsb-archive-result-count">';
+			$this->preview_result_count();
+			echo '</div>';
 		} else {
 			Fns::load_template( $data['template'], $data );
 		}
 
 		$this->theme_support( 'render_reset' );
+	}
+
+	/**
+	 * Print the result count for the builder preview.
+	 *
+	 * The preview is a single template post, so the WooCommerce loop props are
+	 * empty. Count the products the Products Archive preview lists instead.
+	 *
+	 * @return void
+	 */
+	private function preview_result_count() {
+		$per_page = apply_filters( 'loop_shop_per_page', wc_get_default_products_per_row() * wc_get_default_product_rows_per_page() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- woocommerce default hooks used.
+		$query    = new \WP_Query(
+			[
+				'post_type'      => 'product',
+				'post_status'    => 'publish',
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+				'no_found_rows'  => false,
+			]
+		);
+
+		ob_start();
+		wc_get_template(
+			'loop/result-count.php',
+			[
+				'total'     => (int) $query->found_posts,
+				'per_page'  => (int) $per_page,
+				'current'   => 1,
+				'orderedby' => '',
+			]
+		);
+		// WooCommerce template output (already escaped); only static number spans are added.
+		echo Fns::wrap_result_count_numbers( ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 }

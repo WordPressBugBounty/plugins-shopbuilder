@@ -39,6 +39,7 @@ class ActionHooks {
 		add_action( 'woocommerce_share', [ __CLASS__, 'shopbuilder_share' ], 20 );
 		add_action( 'rtsb/wcqv/product/summary', [ __CLASS__, 'shopbuilder_share' ], 40 );
 		add_action( 'rtsb/shop/product/image', [ __CLASS__, 'render_image' ], 10, 2 );
+		add_action( 'rtsb/after/shop/product/content', [ __CLASS__, 'render_content_add_to_cart' ], 20 );
 
 		add_action(
 			'admin_init',
@@ -421,6 +422,33 @@ class ActionHooks {
 
 		// Fallback to the original blocking tag when JavaScript is unavailable.
 		return $deferred . '<noscript>' . $tag . '</noscript>';
+	}
+
+	/**
+	 * Render the add to cart button in the product content area.
+	 *
+	 * Printed only when the widget's "Add to Cart Placement" is set to content.
+	 *
+	 * @param array $settings Widget raw settings.
+	 *
+	 * @return void
+	 */
+	public static function render_content_add_to_cart( $settings = [] ) {
+		if ( empty( $settings['rtsb_content_add_to_cart'] ) ) {
+			return;
+		}
+		?>
+		<div class="rtsb-content-add-to-cart rtsb-cart">
+			<?php
+			// Swatches set to "Before Add to Cart Button".
+			if ( ! empty( $settings['rtsb_content_swatch_type'] ) ) {
+				Fns::get_product_swatches( $settings['rtsb_content_swatch_type'] );
+			}
+
+			Fns::print_html( $settings['rtsb_content_add_to_cart'] );
+			?>
+		</div>
+		<?php
 	}
 
 	/**

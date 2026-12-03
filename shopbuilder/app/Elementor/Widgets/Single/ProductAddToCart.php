@@ -41,11 +41,68 @@ class ProductAddToCart extends ElementorWidgetBase {
 	 * @return array
 	 */
 	public function widget_fields() {
-		if ( Fns::is_catalog_mode() ) {
-			return CatalogButtonSettings::settings( $this );
-		} else {
+		if ( ! Fns::is_catalog_mode() ) {
 			return AddToCartSettings::widget_fields( $this );
 		}
+
+		// Editor panel: only the controls for what the preview product shows.
+		if ( $this->is_editor_panel_request() ) {
+			$product = Fns::get_product();
+
+			if ( ! $this->catalog_applies_to( $product ) ) {
+				return AddToCartSettings::widget_fields( $this );
+			}
+
+			// "Show Variation Options": the variations can be styled for catalog products too.
+			if ( method_exists( CatalogModeFns::class, 'shows_variation_options' ) && CatalogModeFns::shows_variation_options( $product->get_id() ) ) {
+				return AddToCartSettings::variation_fields( $this ) + CatalogButtonSettings::settings( $this );
+			}
+
+			return CatalogButtonSettings::settings( $this );
+		}
+
+		// Rendering, saving and the template's CSS file get both sets, so one
+		// template styles catalog products and regular products alike.
+		return AddToCartSettings::widget_fields( $this ) + CatalogButtonSettings::settings( $this );
+	}
+
+	/**
+	 * Whether catalog mode buttons replace add to cart on this product's page.
+	 *
+	 * @param \WC_Product|false|null $product Product.
+	 * @return bool
+	 */
+	private function catalog_applies_to( $product ) {
+		if ( ! Fns::is_catalog_mode() ) {
+			return false;
+		}
+
+		// Older pro versions without the per-product check: catalog mode for every
+		// product, as before.
+		if ( ! method_exists( CatalogModeFns::class, 'replaces_product_page_add_to_cart' ) ) {
+			return true;
+		}
+
+		return $product instanceof \WC_Product && CatalogModeFns::replaces_product_page_add_to_cart( $product->get_id() );
+	}
+
+	/**
+	 * Whether the controls are built for the Elementor editor panel: the editor page
+	 * or the editor's document and widget config requests.
+	 *
+	 * @return bool
+	 */
+	private function is_editor_panel_request() {
+		$elementor = \Elementor\Plugin::$instance;
+
+		if ( ! wp_doing_ajax() ) {
+			return $elementor->editor->is_edit_mode();
+		}
+
+		$ajax = isset( $elementor->common ) ? $elementor->common->get_component( 'ajax' ) : null;
+		$data = $ajax ? $ajax->get_current_action_data() : [];
+
+		return ! empty( $data['action'] ) && in_array( $data['action'], [ 'get_document_config', 'get_widgets_config', 'refresh_widgets_config' ], true );
 	}
 	/**
 	 * Set Widget Keyword.
@@ -181,17 +238,28 @@ class ProductAddToCart extends ElementorWidgetBase {
 	public function catalog_mode_buttons( $product_id ) {
 		$settings        = CatalogModeFns::get_options();
 		$contact_buttons = $settings['contact_buttons'] ?? [];
-		if ( empty( $contact_buttons ) || ! is_array( $contact_buttons ) ) {
+		$has_buttons     = ! empty( $contact_buttons ) && is_array( $contact_buttons );
+		// "Show Variation Options" (newer pro): the variation form above the buttons.
+		$has_variations = method_exists( CatalogModeFns::class, 'shows_variation_options' ) && CatalogModeFns::shows_variation_options( $product_id, $settings );
+
+		if ( ! $has_buttons && ! $has_variations ) {
 			return;
 		}
 
 		echo '<div class="rtsb-product-add-to-cart">';
-		echo '<div class="rtsb-catalog-mode-product-page-buttons">';
 
-		foreach ( $contact_buttons as $button_type ) {
-			$this->render_contact_button( $button_type, $product_id, $settings );
+		if ( $has_variations ) {
+			CatalogModeFrontEnd::render_variation_options( $product_id, $settings );
 		}
-		echo '</div>';
+
+		if ( $has_buttons ) {
+			echo '<div class="rtsb-catalog-mode-product-page-buttons">';
+
+			foreach ( $contact_buttons as $button_type ) {
+				$this->render_contact_button( $button_type, $product_id, $settings );
+			}
+			echo '</div>';
+		}
 		echo '</div>';
 	}
 	/**
@@ -309,7 +377,10 @@ class ProductAddToCart extends ElementorWidgetBase {
 			'controllers'  => $controllers,
 			'product_type' => $product ? $product->get_type() : '',
 		];
-		if ( $this->is_builder_mode() && Fns::is_catalog_mode() ) {
+		// The builder previews the product on a template page, where catalog mode's
+		// product page hooks don't run, so render its buttons here, for catalog
+		// products only.
+		if ( $this->is_builder_mode() && $this->catalog_applies_to( $product ) ) {
 			$this->catalog_mode_buttons( $product->get_id() );
 		} else {
 			Fns::load_template( $data['template'], $data );

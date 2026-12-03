@@ -80,6 +80,8 @@ class Selectors {
 				'box_shadow'         => '{{WRAPPER}} .rtsb-info-box .rtsb-info-box-wrap .icon-wrap',
 				'color'              => '{{WRAPPER}} .rtsb-info-box .rtsb-info-box-wrap .icon-wrap .icon',
 				'hover_color'        => '{{WRAPPER}} .rtsb-info-box:hover .rtsb-info-box-wrap .icon-wrap .icon',
+				'svg_color'          => '{{WRAPPER}} .rtsb-info-box .rtsb-info-box-wrap .icon-wrap .icon svg,{{WRAPPER}} .rtsb-info-box .rtsb-info-box-wrap .icon-wrap .icon svg path',
+				'svg_hover_color'    => '{{WRAPPER}} .rtsb-info-box:hover .rtsb-info-box-wrap .icon-wrap .icon svg,{{WRAPPER}} .rtsb-info-box:hover .rtsb-info-box-wrap .icon-wrap .icon svg path',
 				'gradient_bg'        => '{{WRAPPER}} .rtsb-info-box .rtsb-info-box-wrap .icon-wrap',
 				'border_top_color'   => '{{WRAPPER}} .rtsb-info-box .rtsb-info-box-wrap',
 				'hover_gradient_bg'  => '{{WRAPPER}} .rtsb-info-box .rtsb-info-box-wrap:hover .icon-wrap',

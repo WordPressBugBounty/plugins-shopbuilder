@@ -98,6 +98,46 @@ class ProductRating extends ElementorWidgetBase {
 					$this->selectors['rating_space_between']['margin-left'] => 'margin-left: {{SIZE}}{{UNIT}} !important;',
 				],
 			],
+			'hide_review_link_brackets'    => [
+				'label'       => esc_html__( 'Hide Review Link Brackets?', 'shopbuilder' ),
+				'type'        => 'switch',
+				'description' => esc_html__( 'Show "2 customer reviews" instead of "(2 customer reviews)".', 'shopbuilder' ),
+			],
+			'show_average_rating'          => [
+				'label'       => esc_html__( 'Show Average Rating?', 'shopbuilder' ),
+				'type'        => 'switch',
+				'description' => esc_html__( 'Show the average rating number (e.g. 4.5) next to the stars.', 'shopbuilder' ),
+			],
+			'average_rating_typo'          => [
+				'mode'      => 'group',
+				'type'      => 'typography',
+				'label'     => esc_html__( 'Average Typography', 'shopbuilder' ),
+				'selector'  => $this->selectors['average_rating'],
+				'condition' => [ 'show_average_rating' => 'yes' ],
+			],
+			'average_rating_color'         => [
+				'label'     => esc_html__( 'Average Color', 'shopbuilder' ),
+				'type'      => 'color',
+				'condition' => [ 'show_average_rating' => 'yes' ],
+				'selectors' => [
+					$this->selectors['average_rating'] => 'color: {{VALUE}};',
+				],
+			],
+			'average_rating_spacing'       => [
+				'label'      => esc_html__( 'Average Right Spacing (px)', 'shopbuilder' ),
+				'type'       => 'slider',
+				'size_units' => [ 'px' ],
+				'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 50,
+					],
+				],
+				'condition'  => [ 'show_average_rating' => 'yes' ],
+				'selectors'  => [
+					$this->selectors['average_rating'] => 'margin-inline-end: {{SIZE}}{{UNIT}};',
+				],
+			],
 			'sec_general_end'              => [
 				'mode' => 'section_end',
 			],
@@ -140,6 +180,6 @@ class ProductRating extends ElementorWidgetBase {
 		Fns::load_template( $data['template'], $data );
 		$this->theme_support( 'render_reset' );
 		$product = $_product; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-		$post    = $_post;
+		$post    = $_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restores the global swapped for the render.
 	}
 }

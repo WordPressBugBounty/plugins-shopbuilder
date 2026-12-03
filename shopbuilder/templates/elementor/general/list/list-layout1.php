@@ -184,7 +184,7 @@ $has_featured_img   = $raw_settings['show_featured_image'] ? 'show-feature-img' 
 			/**
 			 * Product Short Description.
 			 */
-			if ( in_array( 'excerpt', $items, true ) ) {
+			if ( in_array( 'excerpt', $items, true ) && '' !== trim( $excerpt ) ) {
 				?>
 				<div class="product-short-description rtsb-text-limit limit-<?php echo esc_attr( $excerpt_limit ); ?>">
 					<?php

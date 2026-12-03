@@ -19,7 +19,15 @@ use RadiusTheme\SB\Helpers\Fns;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit( 'This script cannot be accessed directly.' );
 }
-$tax_type     = RenderHelpers::get_product_filters_tax_type( $tax_type, $attr_type );
+$tax_type    = RenderHelpers::get_product_filters_tax_type( $tax_type, $attr_type );
+$input_style = '';
+
+// Button is a checkbox (multi select) or radio (single select) rendered as a button.
+if ( 'button' === $input ) {
+	$input       = isset( $repeater_settings['multiple_selection'] ) && 'yes' !== $repeater_settings['multiple_selection'] ? 'radio' : 'checkbox';
+	$input_style = ' rtsb-input-style-button';
+}
+
 $sale_options = [
 	'onsale'  => ! empty( $repeater_settings['onsale_title'] ) ? esc_html( $repeater_settings['onsale_title'] ) : esc_html__( 'On Sale Products', 'shopbuilder' ),
 	'regular' => ! empty( $repeater_settings['regular_title'] ) ? esc_html( $repeater_settings['regular_title'] ) : esc_html__( 'Regular Products', 'shopbuilder' ),
@@ -41,6 +49,8 @@ $data            = [
 	'is_attribute'     => $is_attribute,
 	'show_empty_terms' => $repeater_settings['show_empty'],
 	'show_child'       => ! empty( $repeater_settings['include_child_cats'] ),
+	'exclude_terms'    => $repeater_settings['exclude_terms'] ?? '',
+	'include_terms'    => $repeater_settings[ 'include_' . $tax_type ] ?? [],
 ];
 $additional_data = [
 	'taxonomy' => $tax_type,
@@ -63,7 +73,7 @@ if ( 'sale_filter' !== $tax_type && '' === trim( (string) $rtsb_filter_list_html
 	return;
 }
 ?>
-<div class="rtsb-product-default-filters rtsb-categories <?php echo 'sale_filter' === $tax_type ? 'rtsb-sale-filter' : ''; ?>">
+<div class="rtsb-product-default-filters rtsb-categories<?php echo esc_attr( $input_style ); ?> <?php echo 'sale_filter' === $tax_type ? 'rtsb-sale-filter' : ''; ?>">
 	<?php
 	/**
 	 * Filter title.

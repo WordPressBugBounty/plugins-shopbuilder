@@ -98,6 +98,7 @@ class Selectors {
 				'border_radius'      => '{{WRAPPER}} .rtsb-default-archive-filters .rtsb-apply-filters-btn .rtsb-apply-filters',
 				'padding'            => '{{WRAPPER}} .rtsb-default-archive-filters .rtsb-apply-filters-btn .rtsb-apply-filters',
 				'margin'             => '{{WRAPPER}} .rtsb-default-archive-filters .rtsb-apply-filters-btn .rtsb-apply-filters',
+				'wrapper_padding'    => '{{WRAPPER}} .rtsb-default-archive-filters .rtsb-apply-filters-btn',
 			],
 			'reset_btn'         => [
 				'typography'         => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-reset .product-default-filter-reset',
@@ -111,6 +112,8 @@ class Selectors {
 				'border_radius'      => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-reset .product-default-filter-reset',
 				'padding'            => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-reset .product-default-filter-reset',
 				'margin'             => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-reset .product-default-filter-reset',
+				// Visible states only: the hidden reset wrapper (height: 0) would still render its padding.
+				'wrapper_padding'    => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-reset.active, {{WRAPPER}} .show-reset .rtsb-product-default-filters.rtsb-reset',
 			],
 			'mobile_toggle_btn' => [
 				'typography'         => '{{WRAPPER}} .rtsb-default-archive-filters  .product-filter-toggle',
@@ -141,6 +144,23 @@ class Selectors {
 				'subcat_margin'             => '{{WRAPPER}} .rtsb-categories .default-filter-content ul ul',
 				'input_fields_color'        => '{{WRAPPER}} .rtsb-archive-default-filters-wrapper input.rtsb-radio-filter + label:before,{{WRAPPER}} .rtsb-archive-default-filters-wrapper .input-type-checkbox input.rtsb-checkbox-filter + label:before,{{WRAPPER}} .rtsb-archive-default-filters-wrapper .price-inputs .filter-price-field',
 				'active_input_fields_color' => '{{WRAPPER}} .rtsb-archive-default-filters-wrapper .input-type-radio input.rtsb-checkbox-filter:checked + label:after,{{WRAPPER}} .rtsb-archive-default-filters-wrapper .input-type-checkbox input.rtsb-checkbox-filter:checked + label:after',
+			],
+			// Button input: attribute buttons and the category/tag/brand Button input type.
+			'button_input'      => [
+				'count_display'       => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-count, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group .rtsb-product-count',
+				'color'               => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter, {{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter .default-filter-attr-name, {{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter .rtsb-count, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group label, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group .rtsb-product-count',
+				'bg_color'            => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group',
+				'border'              => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group',
+				'hover_color'         => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter:hover, {{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter:hover .default-filter-attr-name, {{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter:hover .rtsb-count, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group:hover label, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group:hover .rtsb-product-count',
+				'hover_bg_color'      => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter:hover, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group:hover',
+				'hover_border_color'  => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter:hover, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group:hover',
+				'active_color'        => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-attr-hidden-field:checked + .rtsb-button-filter, {{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-attr-hidden-field:checked + .rtsb-button-filter .default-filter-attr-name, {{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-attr-hidden-field:checked + .rtsb-button-filter .rtsb-count, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group.active label, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group.active .rtsb-product-count',
+				'active_bg_color'     => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-attr-hidden-field:checked + .rtsb-button-filter, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group.active',
+				'active_border_color' => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-attr-hidden-field:checked + .rtsb-button-filter, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group.active',
+				'radius'              => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group',
+				'padding'             => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group',
+				'height'              => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group .rtsb-button-filter, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group',
+				'margin'              => '{{WRAPPER}} .rtsb-product-default-filters.rtsb-button .rtsb-default-filter-group, {{WRAPPER}} .rtsb-product-default-filters.rtsb-input-style-button .product-default-filters .rtsb-default-filter-group',
 			],
 		];
 	}

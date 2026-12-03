@@ -285,6 +285,49 @@ class QuantityFields {
 				],
 			],
 
+			// +/− buttons as separate chips (e.g. white circles inside a tinted pill).
+			// Size them with "Quantity Height" and "Quantity Button Width". No defaults,
+			// so saved widgets render as before.
+			'quantity_btn_style_heading'        => [
+				'type'            => 'html',
+				'raw'             => sprintf(
+					'<h3 class="rtsb-elementor-group-heading">%s</h3>',
+					esc_html__( 'Quantity Buttons Style', 'shopbuilder' )
+				),
+				'content_classes' => 'elementor-panel-heading-title',
+			],
+			'quantity_btn_bg_color'             => [
+				'label'     => esc_html__( 'Button Background', 'shopbuilder' ),
+				'type'      => 'color',
+				'selectors' => [
+					$widget->selectors['quantity_btn'] => 'background-color: {{VALUE}};',
+				],
+			],
+			'quantity_btn_radius'               => [
+				'label'      => esc_html__( 'Button Border Radius', 'shopbuilder' ),
+				'type'       => 'slider',
+				'size_units' => [ 'px', '%' ],
+				'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 100,
+					],
+					'%'  => [
+						'min' => 0,
+						'max' => 50,
+					],
+				],
+				'selectors'  => [
+					$widget->selectors['quantity_btn'] => 'border-radius: {{SIZE}}{{UNIT}};',
+				],
+			],
+			'quantity_btn_box_shadow'           => [
+				'type'     => 'box-shadow',
+				'mode'     => 'group',
+				'label'    => esc_html__( 'Button Shadow', 'shopbuilder' ),
+				'selector' => $widget->selectors['quantity_btn'],
+			],
+
 			'quantity_style_wrapper_heading'    => [
 				'type'            => 'html',
 				'raw'             => sprintf(
@@ -306,7 +349,8 @@ class QuantityFields {
 				'size_units' => [ 'px', '%' ],
 				'type'       => 'dimensions',
 				'selectors'  => [
-					$widget->selectors['quantity_wrapper_radius'] => 'border-radius: {{TOP}}px {{RIGHT}}px {{BOTTOM}}px {{LEFT}}px;',
+					// overflow: the +/- buttons' backgrounds follow the rounded corners.
+					$widget->selectors['quantity_wrapper_radius'] => 'border-radius: {{TOP}}px {{RIGHT}}px {{BOTTOM}}px {{LEFT}}px; overflow: hidden;',
 				],
 			],
 			'qunatity_wrapper_padding'          => [

@@ -193,6 +193,7 @@ class RenderHelpers {
 				'add_to_cart_text'         => self::get_data( $meta, 'add_to_cart_text', esc_html__( 'Add to Cart', 'shopbuilder' ) ),
 				'add_to_cart_success_text' => self::get_data( $meta, 'add_to_cart_success_text', '' ),
 				'add_to_cart_alignment'    => self::get_data( $meta, 'cart_icon_alignment', 'left' ),
+				'add_to_cart_placement'    => self::get_data( $meta, 'add_to_cart_placement', 'action' ),
 
 				// Action Button Icons.
 				'quick_view_icon'          => self::get_data( $meta, 'quick_view_icon', [] ),
@@ -422,6 +423,10 @@ class RenderHelpers {
 			$visibility[] = 'clear-btn';
 		}
 
+		if ( ! empty( $settings['show_vs_attr_label'] ) ) {
+			$visibility[] = 'vs-label';
+		}
+
 		if ( ! empty( $settings['show_count'] ) ) {
 			$visibility[] = 'count';
 		}
@@ -590,6 +595,9 @@ class RenderHelpers {
 			$classes .= ' no-clear-btn';
 		}
 
+		// Explicit on/off so the widget overrides the module's global label option.
+		$classes .= in_array( 'vs-label', $metas['visibility'], true ) ? ' show-vs-label' : ' no-vs-label';
+
 		$classes .= ! empty( $metas['pagination'] ) ? ' rtsb-has-pagination' : ' rtsb-no-pagination';
 		$classes .= ' badge-' . esc_attr( $badge_class['position'] ) . ' badge-' . esc_attr( $badge_class['alignment'] ) . esc_attr( $cart_txt_class ) . ' img-hover-' . esc_attr( $animation ) . ' excerpt-' . esc_attr( $metas['cat_excerpt_position'] );
 
@@ -629,6 +637,42 @@ class RenderHelpers {
 
 			if ( rtsb()->has_pro() && ! empty( $settings['custom_ordering'] ) ) {
 				$classes .= ' has-custom-ordering';
+			}
+
+			// Shared "Action Buttons Display" state. Carried on the container so
+			// every preset's own stylesheet can react to it without the renderer
+			// knowing anything about which preset or layout is in use. Absent or
+			// left at the "hover" default, each preset keeps its own reveal.
+			if ( ! empty( $settings['action_btn_display_mode'] ) && 'always' === $settings['action_btn_display_mode'] ) {
+				$classes .= ' rtsb-actions-always-visible';
+			} elseif ( in_array( $settings['action_btn_reveal'] ?? '', [ 'bottom', 'fade' ], true ) ) {
+				// Hover reveal direction (Grid Layout 5, Special Layout 1). "Always Visible" wins.
+				$classes .= ' rtsb-actions-reveal-' . $settings['action_btn_reveal'];
+			}
+
+			// Vertical placement for the stacked presets (2, 4, 5, 6). Empty keeps
+			// the preset's own placement.
+			$v_position = $settings['action_btn_vertical_position'] ?? '';
+
+			if ( in_array( $v_position, [ 'top', 'middle', 'bottom' ], true ) ) {
+				$classes .= ' rtsb-actions-v-' . $v_position;
+			}
+
+			// Grid Layouts 5/9: keep the cart button on screen instead of swapping it with the price.
+			if ( 'always' === ( $settings['add_to_cart_display'] ?? '' ) ) {
+				$classes .= ' rtsb-cart-always-visible';
+			}
+
+			// Product card hover effect (Layout Design). Empty keeps each layout's own hover.
+			if ( 'lift' === ( $settings['card_hover_effect'] ?? '' ) ) {
+				$classes .= ' rtsb-card-hover-lift';
+			}
+
+			// "Show Discount Notice?" switched off. The notices are printed by Pro
+			// module hooks with no widget context, so they are hidden in CSS. Only
+			// an explicit Off hides them; widgets without the control are untouched.
+			if ( isset( $settings['show_discount_notice'] ) && 'yes' !== $settings['show_discount_notice'] ) {
+				$classes .= ' rtsb-hide-discount-notice';
 			}
 		}
 		if ( rtsb()->has_pro() && ! empty( $settings['slider_slide_animation'] ) ) {
@@ -705,6 +749,33 @@ class RenderHelpers {
 	}
 
 	/**
+	 * Whether a Products Archive (Custom) row starts hidden behind the initial preloader.
+	 *
+	 * The global "Disable Element Preloader" setting always wins. Otherwise the
+	 * widget's Initial Preloader control decides: only 'enable' keeps it for
+	 * standard (even/equal) grid and list rows. Masonry and Pro product gallery
+	 * rows keep it in every case, since they finish their layout in JavaScript.
+	 *
+	 * @param array $metas Archive meta dataset (with raw_settings and grid_type).
+	 *
+	 * @return bool
+	 */
+	public static function archive_initial_preloader( array $metas ) {
+		if ( ! Fns::enable_loader() ) {
+			return false;
+		}
+
+		$raw = isset( $metas['raw_settings'] ) && is_array( $metas['raw_settings'] ) ? $metas['raw_settings'] : [];
+
+		if ( 'enable' === ( $raw['initial_preloader'] ?? '' ) ) {
+			return true;
+		}
+
+		// Masonry and the product gallery exist only with Pro (Free forces even rows).
+		return rtsb()->has_pro() && ( 'masonry' === ( $metas['grid_type'] ?? '' ) || ! empty( $raw['show_product_gallery'] ) );
+	}
+
+	/**
 	 * Row classes
 	 *
 	 * @param array $settings Settings array.
@@ -715,10 +786,10 @@ class RenderHelpers {
 		$masonry_class = null;
 		$classes       = 'rtsb-row rtsb-content-loader element-loading';
 
-		$loader_class = '';
-		if ( Fns::enable_loader() ) {
-			$loader_class = ' rtsb-pre-loader';
-		}
+		// Products Archive (Custom) passes its own decision; every other caller keeps the global rule.
+		$show_loader  = isset( $settings['archive_initial_preloader'] ) ? (bool) $settings['archive_initial_preloader'] : Fns::enable_loader();
+		$loader_class = $show_loader ? ' rtsb-pre-loader' : '';
+
 		$raw_layout  = esc_html( $settings['layout'] );
 		$layout      = self::filter_layout( $raw_layout );
 		$grid_type   = $settings['grid_type'];
@@ -830,146 +901,7 @@ class RenderHelpers {
 		$m_col            = 0 === $meta['m_cols'] ? 1 : $meta['m_cols'];
 
 		if ( Plugin::$instance->breakpoints->has_custom_breakpoints() ) {
-			// Widescreen.
-			$w_col   = self::get_data( $settings, 'cols_widescreen' );
-			$w_col   = 0 === $w_col ? self::default_columns( $meta['layout'] ) : $w_col;
-			$w_group = self::get_data( $settings, 'cols_group_widescreen', 1 );
-
-			// Laptop.
-			$l_col   = self::get_data( $settings, 'cols_laptop' );
-			$l_col   = 0 === $l_col ? self::default_columns( $meta['layout'] ) : $l_col;
-			$l_group = self::get_data( $settings, 'cols_group_laptop', 1 );
-
-			// Tablet Landscape.
-			$te_col   = self::get_data( $settings, 'cols_tablet_extra' );
-			$te_col   = 0 === $te_col ? 3 : $te_col;
-			$te_group = self::get_data( $settings, 'cols_group_tablet_extra', 1 );
-
-			// Mobile Landscape.
-			$me_col   = self::get_data( $settings, 'cols_mobile_extra' );
-			$me_col   = 0 === $me_col ? 2 : $me_col;
-			$me_group = self::get_data( $settings, 'cols_group_mobile_extra', 1 );
-
-			$el_breakpoints = Fns::get_elementor_breakpoints();
-
-			foreach ( $el_breakpoints as $key => $value ) {
-				if ( isset( $value['is_enabled'] ) && ! $value['is_enabled'] ) {
-					unset( $el_breakpoints[ $key ] );
-				}
-			}
-
-			$breakpoints = [
-				0 => [
-					'slidesPerView'  => absint( $m_col ),
-					'slidesPerGroup' => absint( $meta['m_group'] ),
-					'grid'           => [
-						'rows' => 1,
-					],
-					'pagination'     => [
-						'dynamicBullets' => $has_dynamic_dots,
-					],
-				],
-			];
-
-			$desktop = [
-				'desktop' => [
-					'label'      => 'Desktop',
-					'value'      => 1920,
-					'is_enabled' => 1,
-				],
-			];
-
-			if ( ! empty( $el_breakpoints['laptop'] ) && $el_breakpoints['laptop']['is_enabled'] ) {
-				$widescreen_position = array_search( 'widescreen', array_keys( $el_breakpoints ), true );
-				$el_breakpoints      = array_merge(
-					array_slice( $el_breakpoints, 0, $widescreen_position ),
-					$desktop,
-					array_slice( $el_breakpoints, $widescreen_position )
-				);
-			} else {
-				$desktop['desktop']['value'] = 1366;
-				$el_breakpoints['desktop']   = $desktop['desktop'];
-			}
-
-			foreach ( $el_breakpoints as $el_breakpoint => $value ) {
-				$breakpoint_value = ! empty( $value['value'] ) ? $value['value'] : $value['default_value'];
-				$dynamic_bullets  = $has_dynamic_dots;
-				$slides_per_view  = $d_col;
-				$slides_per_group = $meta['d_group'];
-
-				switch ( $el_breakpoint ) {
-					case 'widescreen':
-						$slides_per_view  = $w_col;
-						$slides_per_group = $w_group;
-
-						break;
-
-					case 'laptop':
-						$slides_per_view  = $l_col;
-						$slides_per_group = $l_group;
-
-						break;
-
-					case 'tablet_extra':
-						$slides_per_view  = $l_col;
-						$slides_per_group = $l_group;
-
-						if ( empty( $el_breakpoints['laptop'] ) ) {
-							$slides_per_view  = $d_col;
-							$slides_per_group = $meta['d_group'];
-						}
-
-						break;
-
-					case 'tablet':
-						$slides_per_view  = $te_col;
-						$slides_per_group = $te_group;
-
-						if ( empty( $el_breakpoints['laptop'] ) && empty( $el_breakpoints['tablet_extra'] ) ) {
-							$slides_per_view  = $d_col;
-							$slides_per_group = $meta['d_group'];
-						} elseif ( empty( $el_breakpoints['laptop'] ) && ! empty( $el_breakpoints['tablet_extra'] ) ) {
-							$slides_per_view  = $te_col;
-							$slides_per_group = $te_group;
-						} elseif ( ! empty( $el_breakpoints['laptop'] ) && empty( $el_breakpoints['tablet_extra'] ) ) {
-							$slides_per_view  = $l_col;
-							$slides_per_group = $l_group;
-						}
-
-						break;
-
-					case 'mobile_extra':
-						$slides_per_view  = $t_col;
-						$slides_per_group = $meta['t_group'];
-						$dynamic_bullets  = $has_dynamic_dots;
-
-						break;
-
-					case 'mobile':
-						$slides_per_view  = $t_col;
-						$slides_per_group = $meta['t_group'];
-						$dynamic_bullets  = $has_dynamic_dots;
-
-						if ( ! empty( $el_breakpoints['mobile_extra'] ) ) {
-							$slides_per_view  = $me_col;
-							$slides_per_group = $me_group;
-						}
-
-						break;
-				}
-
-				if ( $value['is_enabled'] ) {
-					$br = 'widescreen' !== $el_breakpoint ? $breakpoint_value + 1 : $breakpoint_value;
-
-					$breakpoints[ absint( $br ) ] = [
-						'slidesPerView'  => absint( $slides_per_view ),
-						'slidesPerGroup' => absint( $slides_per_group ),
-						'pagination'     => [
-							'dynamicBullets' => $dynamic_bullets,
-						],
-					];
-				}
-			}
+			$breakpoints = self::custom_slider_breakpoints( $meta, (array) $settings, $d_col, $t_col, $m_col, $has_dynamic_dots );
 		} else {
 			$breakpoints = [
 				0    => [
@@ -1025,6 +957,144 @@ class RenderHelpers {
 			'data'  => esc_js( wp_json_encode( $slider_options ) ),
 			'class' => $carouselClass,
 		];
+	}
+
+	/**
+	 * Swiper breakpoints for sites with Elementor additional (custom) breakpoints.
+	 *
+	 * Elementor devices are max-width ranges (widescreen is min-width), while
+	 * Swiper breakpoints are min-width. Each max-width device therefore hands
+	 * over to the next larger active device one pixel above its value, and the
+	 * device above the largest max-width device is always Desktop.
+	 *
+	 * @param array $meta             Meta values.
+	 * @param array $settings         Raw settings.
+	 * @param int   $d_col            Resolved desktop columns.
+	 * @param int   $t_col            Resolved tablet columns.
+	 * @param int   $m_col            Resolved mobile columns.
+	 * @param bool  $has_dynamic_dots Dynamic pagination bullets.
+	 *
+	 * @return array
+	 */
+	private static function custom_slider_breakpoints( array $meta, array $settings, $d_col, $t_col, $m_col, $has_dynamic_dots ) {
+		$max_devices = [];
+		$min_devices = [];
+
+		foreach ( Fns::get_elementor_breakpoints() as $device => $config ) {
+			if ( empty( $config['is_enabled'] ) ) {
+				continue;
+			}
+
+			$value     = absint( ! empty( $config['value'] ) ? $config['value'] : $config['default_value'] );
+			$direction = $config['direction'] ?? ( 'widescreen' === $device ? 'min' : 'max' );
+
+			if ( 'min' === $direction ) {
+				$min_devices[ $device ] = $value;
+			} else {
+				$max_devices[ $device ] = $value;
+			}
+		}
+
+		asort( $max_devices );
+
+		// Resolved [ columns, group ] per device, from Desktop down to the smallest device.
+		$columns = [
+			'desktop' => [ $d_col, $meta['d_group'] ],
+			'tablet'  => [ $t_col, $meta['t_group'] ],
+			'mobile'  => [ $m_col, $meta['m_group'] ],
+		];
+		$parent  = 'desktop';
+
+		foreach ( array_reverse( array_keys( $max_devices ) ) as $device ) {
+			if ( ! isset( $columns[ $device ] ) ) {
+				$columns[ $device ] = self::slider_device_columns( $device, $meta, $settings, $columns[ $parent ][0] );
+			}
+
+			$parent = $device;
+		}
+
+		// Min-width devices (widescreen) inherit from Desktop.
+		foreach ( array_keys( $min_devices ) as $device ) {
+			$columns[ $device ] = self::slider_device_columns( $device, $meta, $settings, $d_col );
+		}
+
+		$devices     = array_merge( array_keys( $max_devices ), [ 'desktop' ] );
+		$breakpoints = [
+			0 => self::slider_breakpoint( $columns[ $devices[0] ], $has_dynamic_dots, true ),
+		];
+
+		foreach ( array_values( $max_devices ) as $index => $value ) {
+			$breakpoints[ $value + 1 ] = self::slider_breakpoint( $columns[ $devices[ $index + 1 ] ], $has_dynamic_dots );
+		}
+
+		foreach ( $min_devices as $device => $value ) {
+			$breakpoints[ $value ] = self::slider_breakpoint( $columns[ $device ], $has_dynamic_dots );
+		}
+
+		ksort( $breakpoints );
+
+		return $breakpoints;
+	}
+
+	/**
+	 * Resolves columns and group for an additional Elementor device.
+	 *
+	 * An unset value inherits the parent device (Elementor's responsive
+	 * inheritance); "Layout Default" ('0') uses the device's layout default.
+	 *
+	 * @param string $device         Elementor device key.
+	 * @param array  $meta           Meta values.
+	 * @param array  $settings       Raw settings.
+	 * @param int    $parent_columns Resolved columns of the parent device.
+	 *
+	 * @return array [ columns, group ].
+	 */
+	private static function slider_device_columns( $device, array $meta, array $settings, $parent_columns ) {
+		$layout_defaults = [
+			'widescreen'   => self::default_columns( $meta['layout'] ),
+			'laptop'       => self::default_columns( $meta['layout'] ),
+			'tablet_extra' => 3,
+			'mobile_extra' => 2,
+		];
+		$value           = $settings[ 'cols_' . $device ] ?? null;
+
+		if ( null === $value || '' === $value ) {
+			$columns = $parent_columns;
+		} elseif ( 0 === absint( $value ) ) {
+			$columns = $layout_defaults[ $device ] ?? $parent_columns;
+		} else {
+			$columns = absint( $value );
+		}
+
+		return [ $columns, self::get_data( $settings, 'cols_group_' . $device, 1 ) ];
+	}
+
+	/**
+	 * Single Swiper breakpoint entry.
+	 *
+	 * @param array $columns          [ columns, group ].
+	 * @param bool  $has_dynamic_dots Dynamic pagination bullets.
+	 * @param bool  $is_first         Whether this is the 0px entry.
+	 *
+	 * @return array
+	 */
+	private static function slider_breakpoint( array $columns, $has_dynamic_dots, $is_first = false ) {
+		$breakpoint = [
+			'slidesPerView'  => max( 1, absint( $columns[0] ) ),
+			'slidesPerGroup' => absint( $columns[1] ),
+		];
+
+		if ( $is_first ) {
+			$breakpoint['grid'] = [
+				'rows' => 1,
+			];
+		}
+
+		$breakpoint['pagination'] = [
+			'dynamicBullets' => $has_dynamic_dots,
+		];
+
+		return $breakpoint;
 	}
 
 	/**
@@ -1190,10 +1260,26 @@ class RenderHelpers {
 			$scroll_attr = ' style="--rtsb-filter-scroll-height: ' . absint( $scroll_height ) . 'px;"';
 		}
 
+		$has_swatches = defined( 'RTWPVS_PLUGIN_FILE' );
+
 		foreach ( $settings['filter_types'] as $key => $item ) {
-			if ( ! defined( 'RTWPVS_PLUGIN_FILE' ) && in_array( $item['input_type_all'], [ 'color', 'button', 'image' ], true ) ) {
+			if ( ! $has_swatches && in_array( $item['input_type_all'], [ 'color', 'image' ], true ) ) {
 				$item['input_type_all'] = 'checkbox';
 			}
+
+			// Without swatches, the attribute Button is a styled checkbox.
+			$attr_template = ! $has_swatches && 'button' === $item['input_type_all'] ? 'checkbox' : $item['input_type_all'];
+
+			// The Button input type is a styled checkbox for taxonomy filters only.
+			if ( 'button' === $item['input_type'] && ! in_array( $item['filter_items'], [ 'product_cat', 'product_tag', 'product_brand' ], true ) ) {
+				$item['input_type'] = 'checkbox';
+			}
+
+			// Items saved before this switch existed have no value and keep their title.
+			if ( isset( $item['show_filter_title'] ) && 'yes' !== $item['show_filter_title'] ) {
+				$item['filter_title'] = '';
+			}
+
 			$filters[] = [
 				'filter_title' => $item['filter_title'],
 				'filter_items' => $item['filter_items'],
@@ -1208,7 +1294,7 @@ class RenderHelpers {
 				$filters[ $key ]['input_type'] = 'slider';
 				$filters[ $key ]['template']   = $templates['price'];
 			} else {
-				$filters[ $key ]['template'] = 'product_attr' === $item['filter_items'] ? $templates[ $item['input_type_all'] ] : $templates[ $item['input_type'] ];
+				$filters[ $key ]['template'] = 'product_attr' === $item['filter_items'] ? $templates[ $attr_template ] : $templates[ 'button' === $item['input_type'] ? 'checkbox' : $item['input_type'] ];
 			}
 		}
 
@@ -1628,6 +1714,8 @@ class RenderHelpers {
 		$raw_values    = ( $param_key && isset( $_GET[ $param_key ] ) ) ? wc_clean( wp_unslash( $_GET[ $param_key ] ) ) : '';
 		$active_option = $raw_values ? array_map( 'urldecode', explode( ',', $raw_values ) ) : [];
 		$counter       = 0;
+		$excluded_ids  = wp_parse_id_list( $data['exclude_terms'] ?? '' );
+		$included_ids  = wp_parse_id_list( $data['include_terms'] ?? '' );
 
 		if ( $is_attribute ) {
 			list(
@@ -1639,7 +1727,10 @@ class RenderHelpers {
 		$html .= '<ul class="product-default-filters input-type-' . esc_attr( $input ) . '">';
 
 		foreach ( $data['taxonomy'] as $tax ) {
-			if ( $tax->parent !== $parent ) {
+			// Included terms whose parent is not included are listed at the top level.
+			$tax_parent = $included_ids && ! in_array( (int) $tax->parent, $included_ids, true ) ? 0 : $tax->parent;
+
+			if ( $tax_parent !== $parent || in_array( (int) $tax->term_id, $excluded_ids, true ) || ( $included_ids && ! in_array( (int) $tax->term_id, $included_ids, true ) ) ) {
 				continue;
 			}
 
@@ -1974,11 +2065,17 @@ class RenderHelpers {
 		$term_info        = $data['term_info'];
 		$show_tooltips    = $data['show_tooltips'];
 		$show_empty_terms = $data['show_empty_terms'];
+		$excluded_ids     = wp_parse_id_list( $data['exclude_terms'] ?? '' );
+		$included_ids     = wp_parse_id_list( $data['include_terms'] ?? '' );
 		$counter          = 0;
 
 		$html = '<ul class="product-default-filters rtsb-terms-wrapper ' . esc_attr( $term_info['type'] ) . '-variable-wrapper' . esc_attr( $data['show_label'] ) . '">';
 
 		foreach ( $terms as $attr_term ) {
+			if ( in_array( (int) $attr_term->term_id, $excluded_ids, true ) || ( $included_ids && ! in_array( (int) $attr_term->term_id, $included_ids, true ) ) ) {
+				continue;
+			}
+
 			$count          = self::get_visible_term_count( $attr_term->taxonomy, $attr_term->term_id );
 			$term_link      = remove_query_arg( $term_info['filter_name'], $term_info['base_link'] );
 			$term_link      = add_query_arg( $term_info['filter_name'], $attr_term->slug, $term_link );
@@ -2140,5 +2237,131 @@ class RenderHelpers {
 			$html .= ob_get_clean();
 
 			return $html;
+	}
+
+	/**
+	 * Print the product reviews, with the rating summary beside them when the
+	 * widget's "Show Rating Summary?" switch is on.
+	 *
+	 * Without the switch, or with no ratings to summarise, this only runs the
+	 * callback, so the output stays the same as before. A product without any
+	 * review shows the "no reviews yet" box instead when the widget's "Show When
+	 * No Reviews?" switch is on.
+	 *
+	 * @param callable $callback Prints the reviews (WooCommerce's reviews template).
+	 * @param array    $settings Widget settings.
+	 *
+	 * @return void
+	 */
+	public static function product_reviews_output( $callback, $settings ) {
+		global $product;
+
+		$ratings = [];
+		if ( 'yes' === ( $settings['review_summary'] ?? '' ) && $product instanceof \WC_Product && wc_review_ratings_enabled() ) {
+			$ratings = $product->get_rating_counts();
+		}
+
+		if ( empty( $ratings ) && self::has_reviews_empty_box( $settings ) ) {
+			?>
+			<div class="rtsb-reviews-with-summary rtsb-reviews-empty">
+				<?php
+				Fns::load_template(
+					'elementor/single-product/reviews-summary-empty',
+					[
+						'controllers' => $settings,
+					]
+				);
+				?>
+				<div class="rtsb-reviews-main">
+					<?php call_user_func( $callback ); ?>
+				</div>
+			</div>
+			<?php
+			return;
+		}
+
+		if ( empty( $ratings ) ) {
+			call_user_func( $callback );
+			return;
+		}
+		?>
+		<div class="rtsb-reviews-with-summary">
+			<?php
+			Fns::load_template(
+				'elementor/single-product/reviews-summary',
+				[
+					'controllers' => $settings,
+					'ratings'     => $ratings,
+				]
+			);
+			?>
+			<div class="rtsb-reviews-main">
+				<?php call_user_func( $callback ); ?>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Whether the "no reviews yet" box replaces WooCommerce's empty-reviews text.
+	 *
+	 * Only for a product that has no review at all, and only when the widget's
+	 * "Show When No Reviews?" switch is on.
+	 *
+	 * @param array $settings Widget settings.
+	 *
+	 * @return bool
+	 */
+	private static function has_reviews_empty_box( $settings ) {
+		global $product;
+
+		return 'yes' === ( $settings['review_summary_empty'] ?? '' )
+			&& $product instanceof \WC_Product
+			&& 0 === (int) $product->get_review_count();
+	}
+
+	/**
+	 * Priority the review avatar was moved from for the "Author on Top" card, or
+	 * false when it was not moved.
+	 *
+	 * @var int|false
+	 */
+	private static $review_avatar_priority = false;
+
+	/**
+	 * Move the review avatar into the card for the "Author on Top" layout.
+	 *
+	 * WooCommerce prints the avatar before the card (`.comment-text`). While one
+	 * widget renders, this moves it to the start of the card, so the widget's card
+	 * controls (border, padding) cover it. Call again with $add false to restore.
+	 * Nothing changes when a theme or plugin has already removed the avatar.
+	 *
+	 * @param array $settings Widget settings.
+	 * @param bool  $add      True to move the avatar, false to put it back.
+	 *
+	 * @return void
+	 */
+	public static function review_card_hooks( $settings, $add = true ) {
+		if ( ! $add ) {
+			if ( false !== self::$review_avatar_priority ) {
+				remove_action( 'woocommerce_review_before_comment_meta', 'woocommerce_review_display_gravatar', 5 );
+				add_action( 'woocommerce_review_before', 'woocommerce_review_display_gravatar', self::$review_avatar_priority );
+				self::$review_avatar_priority = false;
+			}
+			return;
+		}
+
+		if ( 'author-top' !== ( $settings['review_card_layout'] ?? '' ) ) {
+			return;
+		}
+
+		$priority = has_action( 'woocommerce_review_before', 'woocommerce_review_display_gravatar' );
+		if ( false === $priority ) {
+			return;
+		}
+
+		remove_action( 'woocommerce_review_before', 'woocommerce_review_display_gravatar', $priority );
+		add_action( 'woocommerce_review_before_comment_meta', 'woocommerce_review_display_gravatar', 5 );
+		self::$review_avatar_priority = $priority;
 	}
 }

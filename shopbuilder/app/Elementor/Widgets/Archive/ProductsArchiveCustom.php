@@ -83,7 +83,7 @@ class ProductsArchiveCustom extends ElementorWidgetBase {
 		$layout                           = Fns::insert_controls( 'layout_section', $layout, $per_page_field, true );
 
 		$new_fields = [
-			'view_mode' => [
+			'view_mode'         => [
 				'label'     => esc_html__( 'Default View', 'shopbuilder' ),
 				'type'      => 'choose',
 				'options'   => [
@@ -98,6 +98,17 @@ class ProductsArchiveCustom extends ElementorWidgetBase {
 				],
 				'default'   => 'grid',
 				'separator' => 'default',
+			],
+			'initial_preloader' => [
+				'label'       => esc_html__( 'Initial Preloader', 'shopbuilder' ),
+				'type'        => 'select',
+				'options'     => [
+					''        => esc_html__( 'Default (Optimized)', 'shopbuilder' ),
+					'enable'  => esc_html__( 'Enable', 'shopbuilder' ),
+					'disable' => esc_html__( 'Disable', 'shopbuilder' ),
+				],
+				'default'     => '',
+				'description' => esc_html__( 'Default shows standard grid and list products without waiting for the preloader. Masonry and product gallery layouts keep it. The global "Disable Element Preloader" setting always applies.', 'shopbuilder' ),
 			],
 		];
 
@@ -239,6 +250,7 @@ class ProductsArchiveCustom extends ElementorWidgetBase {
 			unset(
 				$visibility['show_swatches']['condition'],
 				$visibility['show_vs_clear_btn']['condition']['layout!'],
+				$visibility['show_vs_attr_label']['condition']['layout!'],
 			);
 			if ( ! empty( $visibility['show_swatches'] ) ) {
 				$visibility['show_swatches']['description'] .= '<br /><span style="color: #93003c;">' . esc_html__( ' Note: Variation swatch will not work on grid layout 2.', 'shopbuilder' ) . '</span>';
@@ -263,6 +275,41 @@ class ProductsArchiveCustom extends ElementorWidgetBase {
 
 		if ( function_exists( 'rtwpvsp' ) || rtsb()->has_pro() ) {
 			$sections['swatch_position']['description'] .= '<span style="color: #93003c;">' . esc_html__( ' Note: This control is specific to the grid view.', 'shopbuilder' ) . '</span>';
+		}
+
+		// The list view reads its layout from `list_layout`, so show the placement for either view.
+		if ( ! empty( $sections['add_to_cart_placement'] ) ) {
+			unset( $sections['add_to_cart_placement']['condition'] );
+
+			$sections['add_to_cart_placement']['conditions'] = [
+				'relation' => 'and',
+				'terms'    => [
+					[
+						'name'     => 'show_add_to_cart',
+						'operator' => '==',
+						'value'    => 'yes',
+					],
+					[
+						'relation' => 'or',
+						'terms'    => [
+							[
+								'name'     => 'layout',
+								'operator' => 'in',
+								'value'    => [ 'grid-layout1', 'grid-layout3' ],
+							],
+							[
+								'name'     => 'list_layout',
+								'operator' => '==',
+								'value'    => 'list-layout3',
+							],
+						],
+					],
+				],
+			];
+		}
+
+		if ( ! empty( $sections['list_action_btn_direction'] ) ) {
+			$sections['list_action_btn_direction']['condition'] = [ 'list_layout' => [ 'list-layout3' ] ];
 		}
 
 		if ( ! empty( $sections['show_product_stock_count'] ) ) {
@@ -306,6 +353,7 @@ class ProductsArchiveCustom extends ElementorWidgetBase {
 			Controls\StyleFields::product_title( $this ),
 			Controls\StyleFields::short_description( $this ),
 			Controls\StyleFields::product_price( $this ),
+			Controls\StyleFields::discount_notice( $this ),
 			Controls\StyleFields::product_categories( $this ),
 			Controls\StyleFields::product_brands( $this ),
 			Controls\StyleFields::product_rating( $this ),
@@ -314,15 +362,98 @@ class ProductsArchiveCustom extends ElementorWidgetBase {
 			Controls\StyleFields::product_quick_view( $this ),
 			Controls\StyleFields::product_compare( $this ),
 			Controls\StyleFields::action_buttons( $this ),
+			Controls\StyleFields::variation_swatches_style( $this ),
 			Controls\StyleFields::product_badges( $this ),
 			Controls\StyleFields::pagination( $this ),
 			Controls\StyleFields::hover_icon_button( $this ),
 			Controls\StyleFields::not_found_notice( $this ),
 		);
+		$sections             = $this->list_view_image_dimension( $sections );
+		$sections             = $this->list_view_controls( $sections );
 		$sections             = apply_filters( 'rtsb/elements/elementor/archive_styles_tab', $sections, $this );
 		$this->control_fields = array_merge( $this->control_fields, $sections );
 
 		return $this;
+	}
+
+	/**
+	 * Scope Image Styles width / max-width to the list view.
+	 *
+	 * This widget switches between grid and list views, and the shared selectors
+	 * applied a list-sized image width to the grid cards too.
+	 *
+	 * @param array $sections Style tab controls.
+	 *
+	 * @return array
+	 */
+	private function list_view_image_dimension( $sections ) {
+		$list_img = '{{WRAPPER}} .rtsb-elementor-container .rtsb-list-item';
+
+		if ( isset( $sections['image_styles_width'] ) ) {
+			$sections['image_styles_width']['label']       = esc_html__( 'Image Width (List View)', 'shopbuilder' );
+			$sections['image_styles_width']['description'] = esc_html__( 'Applies to the list view only.', 'shopbuilder' );
+			$sections['image_styles_width']['selectors']   = [
+				$list_img . ' .rtsb-product-image, ' . $list_img . ' .default-img' => 'width: {{SIZE}}{{UNIT}};',
+			];
+		}
+
+		if ( isset( $sections['image_styles_max_width'] ) ) {
+			$sections['image_styles_max_width']['label']       = esc_html__( 'Image Max-Width (List View)', 'shopbuilder' );
+			$sections['image_styles_max_width']['description'] = esc_html__( 'Applies to the list view only.', 'shopbuilder' );
+			$sections['image_styles_max_width']['selectors']   = [
+				$list_img . ' .rtsb-product-img figure' => 'max-width: {{SIZE}}{{UNIT}};',
+			];
+		}
+
+		return $sections;
+	}
+
+	/**
+	 * Add "(List View)" companions for style controls shared by both views.
+	 *
+	 * The original control keeps styling grid and list alike, so saved designs are
+	 * untouched. The companion (no default) is scoped to the list cards and, one class
+	 * heavier, overrides the original there without ever reaching the grid view.
+	 *
+	 * @param array $sections Style tab controls.
+	 *
+	 * @return array
+	 */
+	private function list_view_controls( $sections ) {
+		$controls = [
+			'product_categories_wrapper_margin',
+		];
+
+		foreach ( $controls as $id ) {
+			if ( empty( $sections[ $id ]['selectors'] ) ) {
+				continue;
+			}
+
+			$control          = $sections[ $id ];
+			$control['label'] = sprintf(
+				/* translators: %s: control label */
+				esc_html__( '%s (List View)', 'shopbuilder' ),
+				$control['label']
+			);
+			$control['description'] = esc_html__( 'Applies to the list view only and overrides the setting above there.', 'shopbuilder' );
+			$control['selectors']   = [];
+
+			unset( $control['default'], $control['tablet_default'], $control['mobile_default'] );
+
+			foreach ( $sections[ $id ]['selectors'] as $selector => $css ) {
+				$scoped = str_replace(
+					'{{WRAPPER}} .rtsb-elementor-container ',
+					'{{WRAPPER}} .rtsb-elementor-container .rtsb-list-item ',
+					$selector
+				);
+
+				$control['selectors'][ $scoped ] = $css;
+			}
+
+			$sections = Fns::insert_controls( $id, $sections, [ $id . '_list_view' => $control ], true );
+		}
+
+		return $sections;
 	}
 
 

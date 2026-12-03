@@ -49,6 +49,8 @@ class Selectors {
 					'font_size' => '{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn .icon',
 					'svg'       => '{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn .icon svg',
 				],
+				'svg_color'          => '{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn .icon svg,{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn .icon svg path',
+				'svg_hover_color'    => '{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn:hover .icon svg,{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn:hover .icon svg path',
 			],
 			'secondary_button_style' => [
 				'alignment'          => '{{WRAPPER}} .rtsb-shopbuilder-button-wrap',
@@ -72,6 +74,8 @@ class Selectors {
 					'font_size' => '{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn.rtsb-secondary-btn .icon',
 					'svg'       => '{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn.rtsb-secondary-btn .icon svg',
 				],
+				'svg_color'          => '{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn.rtsb-secondary-btn .icon svg,{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn.rtsb-secondary-btn .icon svg path',
+				'svg_hover_color'    => '{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn.rtsb-secondary-btn:hover .icon svg,{{WRAPPER}} .rtsb-shopbuilder-button-wrap .rtsb-shopbuilder-button .rtsb-btn.rtsb-secondary-btn:hover .icon svg path',
 			],
 			'connector_style'        => [
 				'typography'         => '{{WRAPPER}} .rtsb-sb-button-layout2 .connector-inner',

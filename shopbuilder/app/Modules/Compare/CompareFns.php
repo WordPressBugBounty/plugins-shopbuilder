@@ -187,6 +187,11 @@ class CompareFns {
 	public function get_products_data() {
 		$ids = $this->get_compared_product_ids();
 
+		// The ids come straight from the rtsb_compare_list cookie (attacker
+		// controlled). Drop anything that is not a publicly viewable product so a
+		// crafted cookie cannot surface draft/private/password-protected products.
+		$ids = array_values( array_filter( $ids, [ Fns::class, 'is_product_publicly_viewable' ] ) );
+
 		// For shareable link.
 		if ( empty( $ids ) ) {
 			return [];

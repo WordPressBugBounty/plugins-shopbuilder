@@ -86,6 +86,14 @@ class LayoutFields {
 
 		unset( $fields['action_btn_preset'] );
 		unset( $fields['action_btn_position'] );
+		// List layouts drop the whole Action Button Layouts section, and their
+		// templates render the buttons after the content where they are already
+		// permanently on screen - so the display mode has nothing to act on and
+		// is dropped alongside the preset controls above.
+		unset( $fields['action_btn_display_mode'] );
+		unset( $fields['action_btn_reveal'] );
+		unset( $fields['action_btn_vertical_position'] );
+		unset( $fields['action_btn_vertical_offset'] );
 
 		// List layouts squash horizontal image+text when narrowed; warn before users pick the wider counts.
 		if ( isset( $fields['cols'] ) ) {
@@ -267,6 +275,99 @@ class LayoutFields {
 			'default'     => 'preset1',
 		];
 
+		// Companion to the preset picker directly above: it decides *when* the
+		// chosen preset is on screen, never how it is arranged or styled, and is
+		// deliberately free of any preset or layout condition so it applies to
+		// every Action Button Layout.
+		//
+		// Distinct from the `action_btn_visibility` heading in Content Visibility,
+		// which introduces the switches choosing *which* actions are enabled.
+		$fields['action_btn_display_mode'] = [
+			'type'        => 'choose',
+			'label'       => esc_html__( 'Action Buttons Display', 'shopbuilder' ),
+			'description' => esc_html__( 'Please select when the action buttons are shown. "Hover" keeps the selected preset\'s reveal animation; "Always Visible" keeps the buttons on screen without hovering the product.', 'shopbuilder' ),
+			'options'     => [
+				'hover'  => [
+					'title' => esc_html__( 'Hover', 'shopbuilder' ),
+					'icon'  => 'eicon-click',
+				],
+				'always' => [
+					'title' => esc_html__( 'Always Visible', 'shopbuilder' ),
+					'icon'  => 'eicon-eye',
+				],
+			],
+			'default'     => 'hover',
+			'toggle'      => false,
+		];
+
+		// Hover reveal direction for the layouts that render their own action
+		// button panel over the image (Grid Layout 5, Special Layout 1).
+		$fields['action_btn_reveal'] = [
+			'type'        => 'select2',
+			'label'       => esc_html__( 'Action Buttons Reveal', 'shopbuilder' ),
+			'description' => esc_html__( 'Please select how the action buttons appear on hover.', 'shopbuilder' ),
+			'options'     => [
+				'right'  => esc_html__( 'Slide from Right', 'shopbuilder' ),
+				'bottom' => esc_html__( 'Slide from Bottom', 'shopbuilder' ),
+				'fade'   => esc_html__( 'Fade In', 'shopbuilder' ),
+			],
+			'default'     => 'right',
+			'label_block' => true,
+			'condition'   => [
+				'layout'                   => [ 'grid-layout5', 'grid-layout9' ],
+				'action_btn_display_mode!' => 'always',
+			],
+		];
+
+		// Vertical placement for the stacked presets. Empty keeps each preset's
+		// own placement, so saved widgets are unaffected.
+		$fields['action_btn_vertical_position'] = [
+			'type'        => 'choose',
+			'label'       => esc_html__( 'Action Buttons Vertical Position', 'shopbuilder' ),
+			'description' => esc_html__( 'Please select where the action buttons sit over the image. Leave unselected to keep the preset\'s own placement.', 'shopbuilder' ),
+			'options'     => [
+				'top'    => [
+					'title' => esc_html__( 'Top', 'shopbuilder' ),
+					'icon'  => 'eicon-v-align-top',
+				],
+				'middle' => [
+					'title' => esc_html__( 'Middle', 'shopbuilder' ),
+					'icon'  => 'eicon-v-align-middle',
+				],
+				'bottom' => [
+					'title' => esc_html__( 'Bottom', 'shopbuilder' ),
+					'icon'  => 'eicon-v-align-bottom',
+				],
+			],
+			'default'     => '',
+			'toggle'      => true,
+			'condition'   => [
+				'action_btn_preset' => [ 'preset2', 'preset4', 'preset5', 'preset6' ],
+			],
+		];
+
+		$fields['action_btn_vertical_offset'] = [
+			'type'        => 'slider',
+			'mode'        => 'responsive',
+			'label'       => esc_html__( 'Action Buttons Vertical Offset (px)', 'shopbuilder' ),
+			'description' => esc_html__( 'Please select the distance of the action buttons from the top/bottom edge of the image.', 'shopbuilder' ),
+			'size_units'  => [ 'px' ],
+			'range'       => [
+				'px' => [
+					'min'  => 0,
+					'max'  => 200,
+					'step' => 1,
+				],
+			],
+			'selectors'   => [
+				$obj->selectors['action_buttons']['vertical_offset'] => '--rtsb-action-v-offset: {{SIZE}}{{UNIT}};',
+			],
+			'condition'   => [
+				'action_btn_preset'             => [ 'preset2', 'preset4', 'preset5', 'preset6' ],
+				'action_btn_vertical_position!' => '',
+			],
+		];
+
 		$fields['action_btn_position'] = [
 			'type'        => 'select2',
 			'label'       => esc_html__( 'Action Buttons Position', 'shopbuilder' ),
@@ -280,24 +381,6 @@ class LayoutFields {
 			'condition'   => [
 				'action_btn_preset' => [ 'preset1', 'preset5' ],
 				'layout!'           => [ 'grid-layout2', 'slider-layout2' ],
-			],
-		];
-
-		$fields['action_btn_gap'] = [
-			'type'        => 'slider',
-			'mode'        => 'responsive',
-			'label'       => esc_html__( 'Action Buttons Gap / Spacing (px)', 'shopbuilder' ),
-			'size_units'  => [ 'px' ],
-			'range'       => [
-				'px' => [
-					'min'  => 0,
-					'max'  => 100,
-					'step' => 1,
-				],
-			],
-			'description' => esc_html__( 'Please select the action buttons gap in px.', 'shopbuilder' ),
-			'selectors'   => [
-				$obj->selectors['action_buttons']['action_btn_gap'] => 'gap: {{SIZE}}{{UNIT}} !important;',
 			],
 		];
 

@@ -125,6 +125,7 @@ class ProductsList extends ElementorWidgetBase {
 				Controls\StyleFields::product_title( $this ),
 				Controls\StyleFields::short_description( $this ),
 				Controls\StyleFields::product_price( $this ),
+				Controls\StyleFields::discount_notice( $this ),
 				Controls\StyleFields::product_categories( $this ),
 				Controls\StyleFields::product_brands( $this ),
 				Controls\StyleFields::product_rating( $this ),
@@ -133,6 +134,7 @@ class ProductsList extends ElementorWidgetBase {
 				Controls\StyleFields::product_quick_view( $this ),
 				Controls\StyleFields::product_compare( $this ),
 				Controls\StyleFields::action_buttons( $this ),
+				Controls\StyleFields::variation_swatches_style( $this ),
 				Controls\StyleFields::product_badges( $this ),
 				Controls\StyleFields::pagination( $this ),
 				Controls\StyleFields::hover_icon_button( $this ),
@@ -143,6 +145,9 @@ class ProductsList extends ElementorWidgetBase {
 
 		$sections['product_title_alignment']['condition'] = [ 'layout' => [ 'list-layout1', 'list-layout3' ] ];
 		$sections['product_price_alignment']['condition'] = [ 'layout' => [ 'list-layout1', 'list-layout3' ] ];
+
+		// List layouts have no action button preset picker to condition on.
+		unset( $sections['cart_width']['conditions'] );
 
 		$this->control_fields = array_merge( $this->control_fields, $sections );
 

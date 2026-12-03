@@ -38,7 +38,8 @@ class ProductImagesSettings {
 		return self::general_section() +
 			self::image() +
 			self::flash_sale( $widget ) +
-			self::lightbox_icon();
+			self::lightbox_icon() +
+			self::image_counter();
 	}
 
 	/**
@@ -90,6 +91,30 @@ class ProductImagesSettings {
 					'show_zoom' => 'yes',
 				],
 			],
+			'sticky_gallery'              => [
+				'label'        => esc_html__( 'Sticky Gallery?', 'shopbuilder' ),
+				'type'         => 'switch',
+				'description'  => esc_html__( 'Keep the gallery in view while the product summary scrolls. Works on screens 1025px and wider when the gallery sits beside the summary.', 'shopbuilder' ),
+				'prefix_class' => 'rtsb-sticky-gallery-',
+			],
+			'sticky_gallery_offset'       => [
+				'label'       => esc_html__( 'Sticky Top Offset (px)', 'shopbuilder' ),
+				'type'        => 'slider',
+				'size_units'  => [ 'px' ],
+				'range'       => [
+					'px' => [
+						'min' => 0,
+						'max' => 200,
+					],
+				],
+				'description' => esc_html__( 'Space above the gallery while it sticks. Leave empty for 24px.', 'shopbuilder' ),
+				'condition'   => [
+					'sticky_gallery' => 'yes',
+				],
+				'selectors'   => [
+					self::$selectors['sticky_gallery_offset'] => '--rtsb-sticky-gallery-top: {{SIZE}}{{UNIT}};',
+				],
+			],
 			'image_general_section_end'   => [
 				'mode' => 'section_end',
 			],
@@ -131,6 +156,22 @@ class ProductImagesSettings {
 			];
 			$fields                                 = Fns::insert_controls( 'image_general_section_start', $fields, $image_layout, true );
 
+		}
+
+		// The counter is drawn over the Variation Gallery module's main slider and kept
+		// in step by its script, so it is only offered while that module is active.
+		if ( Fns::is_module_active( 'variation_gallery' ) ) {
+			$image_counter = [
+				'show_image_counter' => [
+					'label'       => esc_html__( 'Show Image Counter?', 'shopbuilder' ),
+					'type'        => 'switch',
+					'description' => esc_html__( 'Show the current image number over the main image, e.g. "2 / 5".', 'shopbuilder' ),
+					'condition'   => [
+						'image_layout!' => 'grid',
+					],
+				],
+			];
+			$fields        = Fns::insert_controls( 'lightbox_icon', $fields, $image_counter, true );
 		}
 
 		return $fields;
@@ -189,10 +230,16 @@ class ProductImagesSettings {
 						'step' => 1,
 					],
 				],
-				'selectors'  => [
-					self::$selectors['image_border_radius'] => 'border-radius: {{SIZE}}{{UNIT}} !important;',
-					':root' => '--vg-image-border-radius: {{SIZE}}{{UNIT}} !important;',
-				],
+				'selectors'  => array_filter(
+					[
+						self::$selectors['image_border_radius'] => 'border-radius: {{SIZE}}{{UNIT}} !important;',
+						':root' => '--vg-image-border-radius: {{SIZE}}{{UNIT}} !important;',
+						// Pro grid layout: round each tile and clip its image.
+						self::$selectors['image_border_radius_grid'] ?? '' => 'border-radius: {{SIZE}}{{UNIT}}; overflow: hidden;',
+					],
+					'strlen',
+					ARRAY_FILTER_USE_KEY
+				),
 			],
 			'gallery_thumbs_style'        => [
 				'type'            => 'html',
@@ -289,11 +336,45 @@ class ProductImagesSettings {
 					':root' => '--rtwpvg-thumbnail-gap-with-main:{{SIZE}}{{UNIT}};--vg-main-slider-thumb-gap:{{SIZE}}{{UNIT}};',
 				],
 			],
+			'gallery_thumbs_side_width'   => [
+				'mode'        => 'responsive',
+				'label'       => esc_html__( 'Thumbnail Column Width', 'shopbuilder' ),
+				'description' => esc_html__( 'Width of the thumbnail column beside the main image. Leave empty to keep the default (20%).', 'shopbuilder' ),
+				'type'        => 'slider',
+				'size_units'  => [ 'px', '%' ],
+				'range'       => [
+					'px' => [
+						'min'  => 40,
+						'max'  => 300,
+						'step' => 1,
+					],
+					'%'  => [
+						'min'  => 5,
+						'max'  => 50,
+						'step' => 1,
+					],
+				],
+				'condition'   => [
+					'image_layout' => [ 'left', 'right' ],
+				],
+				'selectors'   => [
+					self::$selectors['gallery_thumbs_side_width'] => '--vg-thumb-col-width: {{SIZE}}{{UNIT}};',
+				],
+			],
 			'thumb_border'                => [
 				'mode'       => 'group',
 				'type'       => 'border',
 				'selector'   => self::$selectors['thumb_border'],
 				'size_units' => [ 'px' ],
+			],
+			// One class heavier than the Border control, so it also wins over a Border color.
+			'thumb_active_border_color'   => [
+				'label'       => esc_html__( 'Active Border Color', 'shopbuilder' ),
+				'description' => esc_html__( 'Border color of the selected thumbnail. Leave empty to use the Variation Gallery module setting.', 'shopbuilder' ),
+				'type'        => 'color',
+				'selectors'   => [
+					self::$selectors['thumb_active_border'] => 'border-color: {{VALUE}};',
+				],
 			],
 			'thumbs_border_radius'        => [
 				'label'      => esc_html__( 'Border Radius', 'shopbuilder' ),
@@ -331,6 +412,11 @@ class ProductImagesSettings {
 		];
 		if ( function_exists( 'rtwpvg' ) ) {
 			unset( $fields['gallery_thumbs_column']['selectors'] );
+		}
+		// The column width depends on the Image Layout control, which only exists
+		// when a Variation Gallery renderer is active.
+		if ( ! ( ( function_exists( 'rtwpvg' ) && rtwpvg()->active_pro() ) || Fns::is_module_active( 'variation_gallery' ) ) ) {
+			unset( $fields['gallery_thumbs_side_width'] );
 		}
 		return $fields;
 	}
@@ -621,7 +707,17 @@ class ProductImagesSettings {
 				'separator' => 'default',
 			];
 		}
-		$fields['zoom_section_end'] = [
+		// Opt-in: the module's trigger only shows while the image is hovered.
+		$fields['zoom_always_visible'] = [
+			'label'       => esc_html__( 'Always Show Lightbox Icon?', 'shopbuilder' ),
+			'type'        => 'switch',
+			'description' => esc_html__( 'Keep the icon visible instead of showing it on hover.', 'shopbuilder' ),
+			'separator'   => 'before',
+			'selectors'   => [
+				self::$selectors['zoom_always_visible'] => 'opacity: 1; visibility: visible;',
+			],
+		];
+		$fields['zoom_section_end']    = [
 			'mode' => 'section_end',
 		];
 
@@ -629,5 +725,145 @@ class ProductImagesSettings {
 			unset( $fields['zoom_position'] );
 		}
 		return $fields;
+	}
+
+	/**
+	 * Image counter style fields.
+	 *
+	 * @return array
+	 */
+	public static function image_counter() {
+		if ( ! Fns::is_module_active( 'variation_gallery' ) ) {
+			return [];
+		}
+
+		return [
+			'image_counter_section_start' => [
+				'mode'      => 'section_start',
+				'label'     => esc_html__( 'Image Counter', 'shopbuilder' ),
+				'tab'       => 'style',
+				'condition' => [
+					'show_image_counter' => 'yes',
+					'image_layout!'      => 'grid',
+				],
+			],
+			'image_counter_typo'          => [
+				'mode'     => 'group',
+				'type'     => 'typography',
+				'label'    => esc_html__( 'Typography', 'shopbuilder' ),
+				'selector' => self::$selectors['image_counter'],
+			],
+			'image_counter_color'         => [
+				'label'     => esc_html__( 'Color', 'shopbuilder' ),
+				'type'      => 'color',
+				'separator' => 'default',
+				'selectors' => [
+					self::$selectors['image_counter'] => 'color: {{VALUE}};',
+				],
+			],
+			'image_counter_bg_color'      => [
+				'label'     => esc_html__( 'Background Color', 'shopbuilder' ),
+				'type'      => 'color',
+				'selectors' => [
+					self::$selectors['image_counter'] => 'background-color: {{VALUE}};',
+				],
+			],
+			'image_counter_padding'       => [
+				'label'      => esc_html__( 'Padding', 'shopbuilder' ),
+				'type'       => 'dimensions',
+				'mode'       => 'responsive',
+				'size_units' => [ 'px', 'em' ],
+				'selectors'  => [
+					self::$selectors['image_counter'] => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			],
+			'image_counter_radius'        => [
+				'label'      => esc_html__( 'Border Radius', 'shopbuilder' ),
+				'type'       => 'slider',
+				'size_units' => [ 'px', '%' ],
+				'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 100,
+					],
+					'%'  => [
+						'min' => 0,
+						'max' => 50,
+					],
+				],
+				'selectors'  => [
+					self::$selectors['image_counter'] => 'border-radius: {{SIZE}}{{UNIT}};',
+				],
+			],
+			'image_counter_border'        => [
+				'mode'     => 'group',
+				'type'     => 'border',
+				'label'    => esc_html__( 'Border', 'shopbuilder' ),
+				'selector' => self::$selectors['image_counter'],
+			],
+			'image_counter_bottom'        => [
+				'label'      => esc_html__( 'Bottom Offset (px)', 'shopbuilder' ),
+				'type'       => 'slider',
+				'mode'       => 'responsive',
+				'size_units' => [ 'px' ],
+				'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 200,
+					],
+				],
+				'selectors'  => [
+					self::$selectors['image_counter'] => 'bottom: {{SIZE}}{{UNIT}};',
+				],
+			],
+			// Unset keeps the stylesheet's centered position.
+			'image_counter_position'      => [
+				'label'                => esc_html__( 'Horizontal Position', 'shopbuilder' ),
+				'type'                 => 'choose',
+				'mode'                 => 'responsive',
+				'options'              => [
+					'left'   => [
+						'title' => esc_html__( 'Left', 'shopbuilder' ),
+						'icon'  => 'eicon-h-align-left',
+					],
+					'center' => [
+						'title' => esc_html__( 'Center', 'shopbuilder' ),
+						'icon'  => 'eicon-h-align-center',
+					],
+					'right'  => [
+						'title' => esc_html__( 'Right', 'shopbuilder' ),
+						'icon'  => 'eicon-h-align-right',
+					],
+				],
+				'toggle'               => true,
+				'selectors_dictionary' => [
+					'left'   => 'left: var(--rtsb-vg-counter-x, 20px); right: auto; transform: none;',
+					'center' => 'left: 50%; right: auto; transform: translateX(-50%);',
+					'right'  => 'left: auto; right: var(--rtsb-vg-counter-x, 20px); transform: none;',
+				],
+				'selectors'            => [
+					self::$selectors['image_counter'] => '{{VALUE}}',
+				],
+			],
+			'image_counter_offset_x'      => [
+				'label'       => esc_html__( 'Horizontal Offset (px)', 'shopbuilder' ),
+				'description' => esc_html__( 'Distance from the left or right edge. Not used when the counter is centered.', 'shopbuilder' ),
+				'type'        => 'slider',
+				'mode'        => 'responsive',
+				'size_units'  => [ 'px' ],
+				'range'       => [
+					'px' => [
+						'min' => 0,
+						'max' => 200,
+					],
+				],
+				'selectors'   => [
+					self::$selectors['image_counter'] => '--rtsb-vg-counter-x: {{SIZE}}{{UNIT}};',
+				],
+			],
+			'image_counter_section_end'   => [
+				'mode' => 'section_end',
+			],
+		];
 	}
 }

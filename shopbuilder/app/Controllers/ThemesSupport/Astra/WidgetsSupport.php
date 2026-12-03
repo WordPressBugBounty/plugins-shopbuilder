@@ -232,7 +232,11 @@ class WidgetsSupport {
 	 * @return void
 	 */
 	public function render_rtsb_product_rating() {
-		remove_filter( 'woocommerce_product_get_rating_html', [ \Astra_Woocommerce::get_instance(), 'rating_markup' ], 10 );
+		$rating_markup = ThemeSupport::astra_woo_callback( 'rating_markup' );
+
+		if ( $rating_markup ) {
+			remove_filter( 'woocommerce_product_get_rating_html', $rating_markup, 10 );
+		}
 	}
 	/**
 	 * The function name comes from the widget base name "rtsb-products-archive". This is for theme support prefix with render.
@@ -294,7 +298,11 @@ class WidgetsSupport {
 	 * @return void
 	 */
 	public function render_rtsb_product_onsale() {
-		add_filter( 'woocommerce_sale_flash', [ \Astra_Woocommerce::get_instance(), 'get_sale_flash_markup' ], 10, 3 );
+		$sale_flash_markup = ThemeSupport::astra_woo_callback( 'get_sale_flash_markup' );
+
+		if ( $sale_flash_markup ) {
+			add_filter( 'woocommerce_sale_flash', $sale_flash_markup, 10, 3 );
+		}
 	}
 	/**
 	 * Cross Sell Product.

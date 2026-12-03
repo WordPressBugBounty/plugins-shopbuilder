@@ -10,6 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit( 'This script cannot be accessed directly.' );
 }
 
+use RadiusTheme\SB\Elementor\Helper\RenderHelpers;
+
 global $product, $post;
 
 if ( empty( $product ) ) {
@@ -18,5 +20,5 @@ if ( empty( $product ) ) {
 
 ?>
 <div class="rtsb-product-comment">
-	<?php comments_template(); ?>
+	<?php RenderHelpers::product_reviews_output( 'comments_template', $controllers ); ?>
 </div>

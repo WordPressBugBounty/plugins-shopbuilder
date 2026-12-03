@@ -159,8 +159,13 @@ $has_featured_img   = $raw_settings['show_featured_image'] ? 'show-feature-img' 
 
 				/**
 				 * After product title hook.
+				 *
+				 * Captured and printed after the rating: inside this title + price
+				 * row the notes (BOGO, bulk discount, partial pay) sat inline.
 				 */
+				ob_start();
 				do_action( 'rtsb/after/shop/product/title' );
+				$after_title_html = trim( (string) ob_get_clean() );
 
 				/**
 				 * Product Price.
@@ -180,6 +185,16 @@ $has_featured_img   = $raw_settings['show_featured_image'] ? 'show-feature-img' 
 			</div>
 
 			<?php
+			// With custom element ordering the content is a grid, so the rating and
+			// the notes share one wrapper (one grid row) to stay together.
+			$group_rating = '' !== $after_title_html && rtsb()->has_pro() && ! empty( $raw_settings['custom_ordering'] );
+
+			if ( $group_rating ) {
+				?>
+				<div class="rtsb-rating-with-notes">
+				<?php
+			}
+
 			/**
 			 * Product Rating.
 			 */
@@ -187,10 +202,27 @@ $has_featured_img   = $raw_settings['show_featured_image'] ? 'show-feature-img' 
 				Fns::get_product_rating_html( $rating_args );
 			}
 
+			if ( '' !== $after_title_html ) {
+				?>
+				<div class="rtsb-product-after-rating">
+					<?php
+					// Same filter the hooked callbacks already printed through.
+					Fns::print_html( $after_title_html, true );
+					?>
+				</div>
+				<?php
+			}
+
+			if ( $group_rating ) {
+				?>
+				</div>
+				<?php
+			}
+
 			/**
 			 * Product Short Description.
 			 */
-			if ( in_array( 'excerpt', $items, true ) ) {
+			if ( in_array( 'excerpt', $items, true ) && '' !== trim( $excerpt ) ) {
 				?>
 				<div class="product-short-description rtsb-text-limit limit-<?php echo esc_attr( $excerpt_limit ); ?>">
 					<?php

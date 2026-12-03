@@ -44,6 +44,8 @@ $data            = [
 	'is_attribute'     => $is_attribute,
 	'show_empty_terms' => $repeater_settings['show_empty'],
 	'show_child'       => ! empty( $repeater_settings['include_child_cats'] ),
+	'exclude_terms'    => $repeater_settings['exclude_terms'] ?? '',
+	'include_terms'    => $repeater_settings[ 'include_' . $tax_type ] ?? [],
 ];
 $additional_data = [
 	'taxonomy' => $tax_type,

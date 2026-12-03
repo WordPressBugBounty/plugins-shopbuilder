@@ -140,6 +140,10 @@ class ControlSelectors {
 		$defaults = array_merge(
 			self::review_star_icon_selector(),
 			[
+				// "Rating Margin": the shared star selector targets the Product Rating
+				// widget's `.woocommerce-product-rating`, absent from review lists, so
+				// also target each review's stars.
+				'review_star_icon_margin'         => '{{WRAPPER}} .woocommerce-product-rating, {{WRAPPER}} #reviews #comments ol.commentlist li .comment-text .star-rating',
 				'review_heading_typography'       => '{{WRAPPER}} #reviews .woocommerce-Reviews-title',
 				'review_heading_color'            => '{{WRAPPER}} #reviews .woocommerce-Reviews-title',
 				'review_title_margin'             => '{{WRAPPER}} #reviews .woocommerce-Reviews-title',
@@ -188,6 +192,38 @@ class ControlSelectors {
 				'review_desc_typography'          => '{{WRAPPER}} #reviews .description, {{WRAPPER}} #reviews .description p',
 				'review_single_spacing'           => '{{WRAPPER}} #reviews #comments ol.commentlist li',
 				'review_padding'                  => '{{WRAPPER}} #reviews #comments ol.commentlist li .comment-text',
+				'review_card'                     => '{{WRAPPER}} #reviews #comments ol.commentlist li .comment-text',
+				// Inside the card: the avatar only sits there with the "Author on Top" layout.
+				'review_avatar'                   => '{{WRAPPER}} #reviews #comments ol.commentlist li .comment-text img.avatar',
+				'review_author'                   => '{{WRAPPER}} #reviews #comments ol.commentlist li .meta .woocommerce-review__author',
+				'review_form_box'                 => '{{WRAPPER}} #reviews #review_form',
+				// Three ids: heavier than Astra's `.woocommerce-js #reviews #review_form #respond p`.
+				'review_form_box_first'           => '{{WRAPPER}} #reviews #review_form #respond .comment-form > :first-child',
+				'review_form_box_last'            => '{{WRAPPER}} #reviews #review_form #respond .comment-form > .form-submit',
+				'review_summary_wrap'             => '{{WRAPPER}} .rtsb-reviews-with-summary',
+				'review_summary'                  => '{{WRAPPER}} .rtsb-reviews-with-summary .rtsb-reviews-summary',
+				'review_score'                    => '{{WRAPPER}} .rtsb-reviews-summary .rtsb-reviews-score-value',
+				'review_summary_text'             => '{{WRAPPER}} .rtsb-reviews-summary :is(.rtsb-reviews-score-label, .rtsb-reviews-count)',
+				'review_bar_track'                => '{{WRAPPER}} .rtsb-reviews-summary .rtsb-reviews-bar-track',
+				'review_bar_fill'                 => '{{WRAPPER}} .rtsb-reviews-summary .rtsb-reviews-bar-fill',
+				'review_bar_text'                 => '{{WRAPPER}} .rtsb-reviews-summary :is(.rtsb-reviews-bar-label, .rtsb-reviews-bar-count)',
+				'review_write_btn'                => '{{WRAPPER}} .rtsb-reviews-summary a.rtsb-reviews-write-btn',
+				'review_write_btn_hover'          => '{{WRAPPER}} .rtsb-reviews-summary a.rtsb-reviews-write-btn:hover',
+				// "No reviews yet" box (Show When No Reviews?).
+				'review_empty_box'                => '{{WRAPPER}} .rtsb-reviews-with-summary .rtsb-reviews-summary.rtsb-reviews-summary-empty',
+				'review_empty_title'              => '{{WRAPPER}} .rtsb-reviews-summary-empty .rtsb-reviews-empty-title',
+				// Opt-in layout switches (Reviews Layout section).
+				'review_summary_bars'             => '{{WRAPPER}} .rtsb-reviews-summary .rtsb-reviews-bars',
+				'review_summary_head'             => '{{WRAPPER}} .rtsb-reviews-summary :is(.rtsb-reviews-score, .rtsb-reviews-count)',
+				'review_summary_full'             => '{{WRAPPER}} .rtsb-reviews-summary :is(.rtsb-reviews-bars, .rtsb-reviews-write-btn)',
+				// Heavier than Astra's `.woocommerce-js #reviews … .woocommerce-review__published-date { font-size: .73em }`.
+				'review_date'                     => '{{WRAPPER}} #reviews #comments ol.commentlist li .comment-text p.meta time.woocommerce-review__published-date',
+				'review_heading'                  => '{{WRAPPER}} #reviews .woocommerce-Reviews-title',
+				'review_avatar_any'               => '{{WRAPPER}} #reviews #comments ol.commentlist li img.avatar',
+				'review_comment_text'             => '{{WRAPPER}} #reviews #comments ol.commentlist li .comment-text',
+				'review_item_rating'              => '{{WRAPPER}} #reviews #comments ol.commentlist li .comment-text :is(.rtsb-star-rating, .star-rating)',
+				'review_meta_row'                 => '{{WRAPPER}} #reviews #comments ol.commentlist li .comment-text p.meta',
+				'review_meta_dash'                => '{{WRAPPER}} #reviews #comments ol.commentlist li .comment-text p.meta .woocommerce-review__dash',
 
 			]
 		);
@@ -433,6 +469,49 @@ class ControlSelectors {
 				'table_item_bg_color'        => '{{WRAPPER}} .rtsb-wishlist-content table td',
 				'column_width'               => '{{WRAPPER}} .rtsb-wishlist-content table thead th,{{WRAPPER}} .rtsb-wishlist-content table tbody td',
 				'table_item_text_decoration' => '{{WRAPPER}} .rtsb-wishlist-content table td, {{WRAPPER}} .rtsb-wishlist-content table td a, {{WRAPPER}} .rtsb-wishlist-content table td a span, {{WRAPPER}} .rtsb-wishlist-content table td .rtsb-partial-pay-avail-note span, {{WRAPPER}} .rtsb-wishlist-content table td .rtsb-bis-out-of-stock-message, {{WRAPPER}} .rtsb-wishlist-content table td .rtsb-bis-out-of-stock-details-message, {{WRAPPER}} .rtsb-wishlist-content table td .rtsb-bis-privacy-checkbox label span',
+				// Section controls: scoped to one column each, so they never reach other cells.
+				'table_bg_color'             => '{{WRAPPER}} .rtsb-wishlist-content table.rtsb-wishlist-table',
+				'table_outer_border'         => '{{WRAPPER}} .rtsb-wishlist-content',
+				'table_radius'               => '{{WRAPPER}} .rtsb-wishlist-content',
+				'table_row_bg'               => '{{WRAPPER}} .rtsb-wishlist-content table tbody tr.rtsb-wl-product td',
+				'table_row_hover_bg'         => '{{WRAPPER}} .rtsb-wishlist-content table tbody tr.rtsb-wl-product:hover td',
+				'table_row_divider'          => '{{WRAPPER}} .rtsb-wishlist-content table tbody tr.rtsb-wl-product td',
+				'table_header_padding'       => '{{WRAPPER}} .rtsb-wishlist-content table thead th',
+				'table_header_border'        => '{{WRAPPER}} .rtsb-wishlist-content table thead th',
+				'product_align'              => '{{WRAPPER}} .rtsb-wishlist-content table td:is(.rtsb-wl-product-info,.rtsb-wl-product-image,.rtsb-wl-product-title)',
+				'product_align_flex'         => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-info .rtsb-wl-td-wrapper',
+				'product_image'              => '{{WRAPPER}} .rtsb-wishlist-content table td:is(.rtsb-wl-product-info,.rtsb-wl-product-image) img',
+				'product_image_gap'          => '{{WRAPPER}}.rtsb-wl-design-v2 .rtsb-wishlist-content table td.rtsb-wl-product-info .rtsb-wl-td-wrapper',
+				'product_image_gap_legacy'   => '{{WRAPPER}}:not(.rtsb-wl-design-v2) .rtsb-wishlist-content table td.rtsb-wl-product-info .rtsb-wl-product-image-link',
+				'product_title'              => '{{WRAPPER}} .rtsb-wishlist-content table td a.rtsb-wl-product-title-link',
+				'product_title_hover'        => '{{WRAPPER}} .rtsb-wishlist-content table td a.rtsb-wl-product-title-link:hover',
+				'price'                      => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-price :is(.amount,del)',
+				'price_sale'                 => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-price ins :is(.amount,bdi), {{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-price ins',
+				'price_spacing'              => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-price del',
+				'stock'                      => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-availability .stock',
+				'stock_in'                   => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-availability .stock.in-stock',
+				'stock_out'                  => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-availability .stock.out-of-stock',
+				'stock_backorder'            => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-availability .stock.available-on-backorder',
+				// Only the Add to Cart link this table generates (Pro Buy Now and notes share the cell).
+				'button_typography'          => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop',
+				'button_height'              => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop',
+				'button_width'               => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop',
+				'button_text_color_normal'   => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop, {{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop span',
+				'button_bg_color_normal'     => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop',
+				'button_border'              => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop',
+				'button_text_color_hover'    => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop:hover, {{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop:hover span',
+				'button_bg_color_hover'      => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop:hover',
+				'button_border_hover_color'  => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop:hover',
+				'button_border_radius'       => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop',
+				'button_padding'             => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop',
+				'button_margin'              => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-add_to_cart a.add-to-cart-loop',
+				'remove'                     => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-remove a.rtsb-wishlist-remove',
+				'remove_hover'               => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-remove a.rtsb-wishlist-remove:hover',
+				'remove_icon'                => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-remove a.rtsb-wishlist-remove i',
+				// Read More button (added by wishlist.js); colors go through CSS variables so :focus keeps them.
+				'desc_toggle'                => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-description .rtsb-wl-desc-toggle',
+				'desc_toggle_hover'          => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-product-description .rtsb-wl-desc-toggle:hover',
+				'empty'                      => '{{WRAPPER}} .rtsb-wishlist-content table td.rtsb-wl-empty-text',
 			],
 			'rtsb-advanced-heading'           => AdvancedHeading\Selectors::get_selectors(),
 			'rtsb-dropcaps'                   => DropCaps\Selectors::get_selectors(),
@@ -555,6 +634,13 @@ class ControlSelectors {
 				'content_color'      => '{{WRAPPER}} .shop_attributes',
 				'content_border'     => '{{WRAPPER}} .shop_attributes td, {{WRAPPER}} .shop_attributes th',
 				'content_padding'    => '{{WRAPPER}} .shop_attributes td, {{WRAPPER}} .shop_attributes th',
+				// Label / value cells by their WooCommerce classes (same weight as Content Typography).
+				'label_cell'         => '{{WRAPPER}} .shop_attributes th.woocommerce-product-attributes-item__label',
+				'value_cell'         => '{{WRAPPER}} .shop_attributes td.woocommerce-product-attributes-item__value, {{WRAPPER}} .shop_attributes td.woocommerce-product-attributes-item__value p',
+				// `tr:nth-child(n)` outweighs WooCommerce's striped `tr:nth-child(even) th/td` background.
+				// The id variant outweighs the builder's own `#rtsb-builder-content … .shop_attributes th` background.
+				'cell_background'    => '{{WRAPPER}} .rtsb-product-additional-information table.shop_attributes tr:nth-child(n) :is(th, td), #rtsb-builder-content {{WRAPPER}} .rtsb-product-additional-information table.shop_attributes tr :is(th, td)',
+				'table_border'       => '{{WRAPPER}} .rtsb-product-additional-information table.shop_attributes',
 			],
 			'rtsb-product-add-to-cart'     => [
 				'button_height'                     => '{{WRAPPER}} .rtsb-product-add-to-cart .cart .button',
@@ -586,6 +672,7 @@ class ControlSelectors {
 				'quantity_decrement_button_padding' => '{{WRAPPER}} .rtsb-product-add-to-cart .rtsb-quantity-box-group .rtsb-quantity-btn.rtsb-quantity-minus',
 				'quantity_input_width'              => '{{WRAPPER}} .rtsb-product-add-to-cart input.qty',
 				'quantity_button_width'             => '{{WRAPPER}} .rtsb-product-add-to-cart .rtsb-quantity-box-group .rtsb-quantity-btn',
+				'quantity_btn'                      => '{{WRAPPER}} .rtsb-product-add-to-cart .rtsb-quantity-box-group .rtsb-quantity-btn',
 
 				'icon_size'                         => [
 					'icon' => '{{WRAPPER}} .rtsb-product-add-to-cart .rtsb-quantity-box-group .rtsb-quantity-btn',
@@ -612,6 +699,12 @@ class ControlSelectors {
 				'variation_height'                  => $swatch_size_target . '{{WRAPPER}} .rtsb-product-add-to-cart .variations select, {{WRAPPER}} .rtsb-product-add-to-cart .rtsb-terms-wrapper .rtsb-term:not(.rtsb-radio-term)',
 				'variation_width'                   => $swatch_size_target . '{{WRAPPER}} .rtsb-product-add-to-cart .variations select, {{WRAPPER}} .rtsb-product-add-to-cart .rtsb-terms-wrapper .rtsb-term:not(.rtsb-radio-term)',
 				'variation_border_radius'           => '.rtwpvs  {{WRAPPER}} .rtwpvs-terms-wrapper .rtwpvs-term:not(.rtwpvs-radio-term), {{WRAPPER}} .rtsb-product-add-to-cart .variations select, {{WRAPPER}} .rtsb-product-add-to-cart .rtsb-terms-wrapper .rtsb-term:not(.rtsb-radio-term)',
+				// One class heavier than variation_border_radius so a per-type value wins over the shared one.
+				'variation_color_border_radius'     => '.rtwpvs  {{WRAPPER}} .rtwpvs-terms-wrapper .rtwpvs-term:is(.rtwpvs-color-term, .rtwpvs-image-term):not(.rtwpvs-radio-term), {{WRAPPER}} .rtsb-product-add-to-cart .rtsb-terms-wrapper .rtsb-term:is(.rtsb-color-term, .rtsb-image-term):not(.rtsb-radio-term), {{WRAPPER}} .rtsb-product-add-to-cart .rtsb-terms-wrapper .rtsb-term:is(.rtsb-color-term, .rtsb-image-term) :is(.rtsb-term-span, .rtsb-term-span img)',
+				'variation_button_border_radius'    => '.rtwpvs  {{WRAPPER}} .rtwpvs-terms-wrapper .rtwpvs-term.rtwpvs-button-term:not(.rtwpvs-radio-term), {{WRAPPER}} .rtsb-product-add-to-cart .rtsb-terms-wrapper .rtsb-term.rtsb-button-term:not(.rtsb-radio-term), {{WRAPPER}} .rtsb-product-add-to-cart .rtsb-terms-wrapper .rtsb-term.rtsb-button-term .rtsb-term-span',
+				'variation_selected_bg_color'       => '.rtwpvs  {{WRAPPER}} .rtwpvs-terms-wrapper .rtwpvs-term.rtwpvs-button-term.selected, {{WRAPPER}} .rtsb-product-add-to-cart .rtsb-terms-wrapper .rtsb-term.rtsb-button-term.selected',
+				'variation_selected_text_color'     => '.rtwpvs  {{WRAPPER}} .rtwpvs-terms-wrapper .rtwpvs-term.rtwpvs-button-term.selected, {{WRAPPER}} .rtsb-product-add-to-cart .rtsb-terms-wrapper .rtsb-term.rtsb-button-term.selected .rtsb-term-span',
+				'variations_table_border'           => '{{WRAPPER}} .rtsb-product-add-to-cart table.variations',
 				'variation_label_typography'        => '{{WRAPPER}} .rtsb-product-add-to-cart  table.variations tr .label label',
 				'variation_stock_typography'        => '{{WRAPPER}} .rtsb-product-add-to-cart  .woocommerce-variation-availability .stock',
 				'variation_label_color'             => '{{WRAPPER}} .rtsb-product-add-to-cart  table.variations tr .label label',
@@ -624,6 +717,18 @@ class ControlSelectors {
 				'variation_checkmark_icon_size'     => '{{WRAPPER}} .rtsb-product-add-to-cart',
 				'variation_clear_margin'            => '{{WRAPPER}} .rtsb-product-add-to-cart .reset_variations',
 				'variation_clear_padding'           => '{{WRAPPER}} .rtsb-product-add-to-cart .reset_variations',
+				// Opt-in "Fill Remaining Row Width": quantity and button share one flex row.
+				'button_fill_row'                   => [
+					'row'        => '{{WRAPPER}} .rtsb-product-add-to-cart :is(form.cart:not(.variations_form):not(.grouped_form), .woocommerce-variation-add-to-cart)',
+					// Theme/WooCommerce clearfix pseudo-elements on form.cart become flex items, so the
+					// row gap would push the quantity box in from the left.
+					'row_pseudo' => '{{WRAPPER}} .rtsb-product-add-to-cart :is(form.cart:not(.variations_form):not(.grouped_form), .woocommerce-variation-add-to-cart)::before, {{WRAPPER}} .rtsb-product-add-to-cart :is(form.cart:not(.variations_form):not(.grouped_form), .woocommerce-variation-add-to-cart)::after',
+					'quantity'   => '{{WRAPPER}} .rtsb-product-add-to-cart .cart .quantity',
+					'button'     => '{{WRAPPER}} .rtsb-product-add-to-cart .cart .single_add_to_cart_button',
+				],
+				'quantity_button_gap'               => '{{WRAPPER}} .rtsb-product-add-to-cart',
+				// Volume Discount and Buy X Get Y / BOGO notices above the add to cart form.
+				'discount_notice_margin'            => '{{WRAPPER}} .rtsb-product-add-to-cart :is(.rtsb-bogo-bxgy-availability-notice, .rtsb-bulk-availability-notice).rtsb-product-details',
 
 			],
 			'rtsb-product-categories'      => [
@@ -633,12 +738,18 @@ class ControlSelectors {
 				'value_typo'             => '{{WRAPPER}} .rtsb-product-categories a',
 				'meta_value_color'       => '{{WRAPPER}} .rtsb-product-categories a',
 				'meta_value_hover_color' => '{{WRAPPER}} .rtsb-product-categories a:hover',
+				'cat_pill'               => '{{WRAPPER}} .rtsb-product-categories.rtsb-cats-pill .posted_in a',
+				'cat_pill_hover'         => '{{WRAPPER}} .rtsb-product-categories.rtsb-cats-pill .posted_in a:hover',
+				'cat_pill_gap'           => '#rtsb-builder-content {{WRAPPER}} .rtsb-product-categories.rtsb-cats-pill .posted_in, {{WRAPPER}} .rtsb-product-categories.rtsb-cats-pill .posted_in',
 			],
 			'rtsb-product-description'     => [
 				'typo'        => '{{WRAPPER}} .rtsb-description, {{WRAPPER}} .rtsb-description p',
 				'align'       => '{{WRAPPER}}',
 				'text_color'  => '{{WRAPPER}} :is(.rtsb-description , p)',
 				'text_shadow' => '{{WRAPPER}} .rtsb-description , {{WRAPPER}} .rtsb-description p',
+				'list'        => '{{WRAPPER}} .rtsb-description ul',
+				'list_item'   => '{{WRAPPER}} .rtsb-description ul > li',
+				'list_marker' => '{{WRAPPER}} .rtsb-description ul > li::before',
 			],
 			'rtsb-product-tags'            => [
 				'align'                  => '{{WRAPPER}} .rtsb-product-tags',
@@ -647,14 +758,24 @@ class ControlSelectors {
 				'value_typo'             => '{{WRAPPER}} .rtsb-product-tags a',
 				'meta_value_color'       => '{{WRAPPER}} .rtsb-product-tags a',
 				'meta_value_hover_color' => '{{WRAPPER}} .rtsb-product-tags a:hover',
+				'tag_pill'               => '{{WRAPPER}} .rtsb-product-tags.rtsb-tags-pill .tagged_as a',
+				'tag_pill_hover'         => '{{WRAPPER}} .rtsb-product-tags.rtsb-tags-pill .tagged_as a:hover',
+				'tag_pill_gap'           => '#rtsb-builder-content {{WRAPPER}} .rtsb-product-tags.rtsb-tags-pill .tagged_as, {{WRAPPER}} .rtsb-product-tags.rtsb-tags-pill .tagged_as',
 			],
 
 			'rtsb-product-image'           => [
 				'image_width'                    => '{{WRAPPER}} .rtsb-product-images .woocommerce-product-gallery__image a > img',
 				'image_border'                   => '{{WRAPPER}} .rtwpvg-wrapper .rtwpvg-slider-wrapper,{{WRAPPER}} .rtsb-product-images .woocommerce-product-gallery__image, {{WRAPPER}} .rtsb-product-images .product-vg-gallery',
 				'image_border_radius'            => '{{WRAPPER}} .rtsb-product-images .woocommerce-product-gallery__image',
+				// Pro grid layout tiles (the radius did not reach them).
+				'image_border_radius_grid'       => '{{WRAPPER}} .rtsb-vg-grid-wrapper .rtsb-vg-grid-item',
 				'gallery_thumbs_column'          => '{{WRAPPER}} div.images .flex-control-thumbs li',
+				'gallery_thumbs_side_width'      => '{{WRAPPER}}',
+				'sticky_gallery_offset'          => '{{WRAPPER}}',
+				'image_counter'                  => '{{WRAPPER}} .rtsb-vg-main-slider-wrapper .rtsb-vg-counter',
+				'zoom_always_visible'            => '{{WRAPPER}} .rtsb-product-images :is(.rtsb-vg-image-trigger, .woocommerce-product-gallery__trigger, .rtwpvg-trigger)',
 				'thumb_border'                   => '{{WRAPPER}} .rtsb-vg-main-slider-wrapper .rtsb-vs-thumb-item, {{WRAPPER}} .rtsb-product-images div.images .flex-control-thumbs li img, {{WRAPPER}} .rtsb-product-images .rtwpvg-thumbnail-wrapper .rtwpvg-thumbnail-slider .rtwpvg-thumbnail-image, {{WRAPPER}} .rtsb-product-images .rtwpvg-grid-wrapper .rtwpvg-grid-layout .rtwpvg-gallery-image',
+				'thumb_active_border'            => '{{WRAPPER}} .rtsb-vg-main-slider-wrapper .swiper-slide-thumb-active .rtsb-vs-thumb-item, {{WRAPPER}} .rtsb-product-images div.images .flex-control-thumbs li img.flex-active',
 				'thumbs_border_radius'           => '{{WRAPPER}} .rtsb-vg-main-slider-wrapper :is(.rtsb-vs-thumb-item, .rtsb-vs-thumb-item img), {{WRAPPER}} .rtsb-product-images div.images .flex-control-thumbs li img, {{WRAPPER}} .rtsb-product-images .rtwpvg-thumbnail-wrapper .rtwpvg-thumbnail-slider :is(.rtwpvg-thumbnail-image, img), {{WRAPPER}} .rtsb-product-images .rtwpvg-grid-wrapper .rtwpvg-grid-layout :is(.rtwpvg-gallery-image, img)',
 				'gallery_thumbs_padding'         => '{{WRAPPER}} .rtsb-vg-main-slider-wrapper .rtsb-vs-thumb-item, {{WRAPPER}} .rtsb-product-images div.images .flex-control-thumbs li img, {{WRAPPER}} .rtsb-product-images .rtwpvg-thumbnail-wrapper .rtwpvg-thumbnail-slider .rtwpvg-thumbnail-image, {{WRAPPER}} .rtsb-product-images .rtwpvg-grid-wrapper .rtwpvg-grid-layout .rtwpvg-gallery-image',
 				'flash_sale_typography'          => '{{WRAPPER}} .rtsb-product-images .onsale',
@@ -697,6 +818,10 @@ class ControlSelectors {
 				'value_typo'             => '{{WRAPPER}} .rtsb-product-meta .product_meta :is(.sku, .posted_in a, .tagged_as a)',
 				'meta_value_color'       => '{{WRAPPER}} .rtsb-product-meta .product_meta :is(.sku, .posted_in a, .tagged_as a)',
 				'meta_value_hover_color' => '{{WRAPPER}} .rtsb-product-meta .product_meta :is(.posted_in a, .tagged_as a):hover',
+				'tag_pill'               => '{{WRAPPER}} .rtsb-product-meta.rtsb-tags-pill .product_meta .tagged_as a',
+				'tag_pill_hover'         => '{{WRAPPER}} .rtsb-product-meta.rtsb-tags-pill .product_meta .tagged_as a:hover',
+				// The ID variant beats the `#rtsb-builder-content … .product_meta > span { gap: 5px }` row rule.
+				'tag_pill_gap'           => '#rtsb-builder-content {{WRAPPER}} .rtsb-product-meta.rtsb-tags-pill .product_meta .tagged_as, {{WRAPPER}} .rtsb-product-meta.rtsb-tags-pill .product_meta .tagged_as',
 			],
 			'rtsb-product-price'           => [
 				'price_align'      => '{{WRAPPER}}',
@@ -721,6 +846,7 @@ class ControlSelectors {
 						'margin-right' => 'body:not(.rtl) {{WRAPPER}} .star-rating',
 						'margin-left'  => 'body.rtl {{WRAPPER}} .star-rating',
 					],
+					'average_rating'               => '{{WRAPPER}} .rtsb-product-rating .rtsb-rating-average',
 				]
 			),
 			'rtsb-product-reviews'         => self::reviews_settings_selecotor(),
@@ -764,7 +890,30 @@ class ControlSelectors {
 					'nav_active_hover_bg_color'     => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li.active:hover a',
 					'nav_active_hover_border_color' => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li.active:hover a',
 					'nav_padding'                   => '#rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs  .woocommerce-tabs ul.tabs li a ',
+					'nav_item_gap'                  => [
+						'item' => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li',
+						'bar'  => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs',
+					],
+					'nav_active_typography'         => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li.active a',
+					'nav_bar_border_width'          => [
+						'bar'   => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs',
+						'item'  => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li',
+						// The ul::before part needs the ID: WooCommerce's clearfix rule for it uses `#content`.
+						'theme' => '#rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs::before, .rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li::before, .rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li::after',
+					],
+					'nav_bar_border_color'          => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs',
+					// The ID beats this file's own mobile `.tabs` margin and WooCommerce's `#content` tab rules.
+					'nav_bar_box'                   => [
+						'bar'   => '#rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs',
+						'item'  => '#rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li',
+						'link'  => '#rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li a',
+						// Theme tab-bar line and active marker (Astra draws both with pseudo-elements).
+						'theme' => '#rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs::before, #rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li::before, #rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li::after',
+					],
+					'nav_count'                     => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li .rtsb-tab-count',
+					'nav_count_active'              => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs ul.tabs li.active .rtsb-tab-count',
 					'content_padding'               => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs  .woocommerce-tabs .wc-tab ',
+					'content_box'                   => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs .wc-tab',
 
 					'show_title'                    => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs .woocommerce-Tabs-panel > h2:first-child,{{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs .woocommerce-Tabs-panel .comment-reply-title, {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs .woocommerce-Tabs-panel  .woocommerce-Reviews-title',
 					'tab_title_typography'          => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs .wc-tab h2',
@@ -773,6 +922,13 @@ class ControlSelectors {
 
 					'additional_info_typography'    => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs .wc-tab .shop_attributes :is(th, td, td p)',
 					'attributes_gap'                => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs table.shop_attributes td,{{WRAPPER}} .rtsb-product-tabs table.shop_attributes th',
+					// WooCommerce's cell classes keep these heavier than the Typography
+					// control (`:is(th, td, td p)`) and the theme table rules. The second
+					// part covers pro's accordion layout.
+					'additional_info_table'         => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs .wc-tab table.shop_attributes, #rtsb-builder-content {{WRAPPER}} .rtsb-product-accordion-content table.shop_attributes',
+					'additional_info_cells'         => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs .wc-tab .shop_attributes :is(.woocommerce-product-attributes-item__label, .woocommerce-product-attributes-item__value), #rtsb-builder-content {{WRAPPER}} .rtsb-product-accordion-content .shop_attributes :is(.woocommerce-product-attributes-item__label, .woocommerce-product-attributes-item__value)',
+					'additional_info_label'         => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs .wc-tab .shop_attributes .woocommerce-product-attributes-item__label, #rtsb-builder-content {{WRAPPER}} .rtsb-product-accordion-content .shop_attributes .woocommerce-product-attributes-item__label',
+					'additional_info_value'         => '.rtsb-builder-content {{WRAPPER}} .rtsb-product-tabs .woocommerce-tabs .wc-tab .shop_attributes :is(.woocommerce-product-attributes-item__value, .woocommerce-product-attributes-item__value p), #rtsb-builder-content {{WRAPPER}} .rtsb-product-accordion-content .shop_attributes :is(.woocommerce-product-attributes-item__value, .woocommerce-product-attributes-item__value p)',
 				]
 			),
 			'rtsb-product-title'           => [
@@ -879,30 +1035,36 @@ class ControlSelectors {
 				'text_shadow' => '{{WRAPPER}} .rtsb-archive-description',
 			],
 			'rtsb-archive-product-mode'    => [
-				'icon_size'                      => [
+				'icon_size'                       => [
 					'icon' => '{{WRAPPER}} .rtsb-archive-view-mode i',
 					'svg'  => '{{WRAPPER}} .rtsb-archive-view-mode svg',
 				],
-				'mode_button_align'              => '{{WRAPPER}}',
-				'mode_button_height'             => '{{WRAPPER}} .rtsb-archive-view-mode a',
-				'mode_button_width'              => '{{WRAPPER}} .rtsb-archive-view-mode a',
-				'mode_button_gap'                => '{{WRAPPER}} .rtsb-archive-view-mode',
-				'mode_button_bg_color'           => '{{WRAPPER}} .rtsb-archive-view-mode a',
-				'text_color'                     => '{{WRAPPER}} .rtsb-archive-view-mode a',
-				'mode_button_border'             => '{{WRAPPER}} .rtsb-archive-view-mode a',
-				'mode_button_bg_hover_color'     => '{{WRAPPER}} .rtsb-archive-view-mode a:hover,{{WRAPPER}} .rtsb-archive-view-mode a.active',
-				'text_hover_color'               => '{{WRAPPER}} .rtsb-archive-view-mode a:hover,{{WRAPPER}} .rtsb-archive-view-mode a.active',
-				'mode_button_border_hover_color' => '{{WRAPPER}} .rtsb-archive-view-mode a:hover,{{WRAPPER}} .rtsb-archive-view-mode a.active',
-				'mode_button_radius'             => '{{WRAPPER}} .rtsb-archive-view-mode a',
+				'mode_button_align'               => '{{WRAPPER}}',
+				'mode_button_height'              => '{{WRAPPER}} .rtsb-archive-view-mode a',
+				'mode_button_width'               => '{{WRAPPER}} .rtsb-archive-view-mode a',
+				'mode_button_gap'                 => '{{WRAPPER}} .rtsb-archive-view-mode',
+				'mode_button_bg_color'            => '{{WRAPPER}} .rtsb-archive-view-mode a',
+				'text_color'                      => '{{WRAPPER}} .rtsb-archive-view-mode a',
+				'mode_button_border'              => '{{WRAPPER}} .rtsb-archive-view-mode a',
+				'mode_button_bg_hover_color'      => '{{WRAPPER}} .rtsb-archive-view-mode a:hover,{{WRAPPER}} .rtsb-archive-view-mode a.active',
+				'text_hover_color'                => '{{WRAPPER}} .rtsb-archive-view-mode a:hover,{{WRAPPER}} .rtsb-archive-view-mode a.active',
+				'mode_button_border_hover_color'  => '{{WRAPPER}} .rtsb-archive-view-mode a:hover,{{WRAPPER}} .rtsb-archive-view-mode a.active',
+				// Active tab: emitted after Hover, so it overrides the legacy `a.active` in the hover selectors.
+				'mode_button_bg_active_color'     => '{{WRAPPER}} .rtsb-archive-view-mode a.active, {{WRAPPER}} .rtsb-archive-view-mode a.active:hover',
+				'text_active_color'               => '{{WRAPPER}} .rtsb-archive-view-mode a.active, {{WRAPPER}} .rtsb-archive-view-mode a.active:hover',
+				'mode_button_border_active_color' => '{{WRAPPER}} .rtsb-archive-view-mode a.active, {{WRAPPER}} .rtsb-archive-view-mode a.active:hover',
+				'mode_button_radius'              => '{{WRAPPER}} .rtsb-archive-view-mode a',
 			],
 			'rtsb-archive-result-count'    => [
-				'align'       => '{{WRAPPER}}',
-				'text_color'  => '{{WRAPPER}}',
+				'align'        => '{{WRAPPER}}',
+				'text_color'   => '{{WRAPPER}}',
 				// Also target the inner <p> (woocommerce_result_count output): text-decoration
 				// is not inherited and does not draw through the descendant block, so it must
 				// hit the text element directly. Other typography keeps working via the div.
-				'typo'        => '{{WRAPPER}} .rtsb-archive-result-count, {{WRAPPER}} .rtsb-archive-result-count .woocommerce-result-count',
-				'text_shadow' => '{{WRAPPER}} .rtsb-archive-result-count',
+				'typo'         => '{{WRAPPER}} .rtsb-archive-result-count, {{WRAPPER}} .rtsb-archive-result-count .woocommerce-result-count',
+				'text_shadow'  => '{{WRAPPER}} .rtsb-archive-result-count',
+				'number_typo'  => '{{WRAPPER}} .rtsb-archive-result-count .rtsb-result-number',
+				'number_color' => '{{WRAPPER}} .rtsb-archive-result-count .rtsb-result-number',
 			],
 			'rtsb-products-ordering'       => [
 				'typo'                       => '{{WRAPPER}} .rtsb-archive-catalog-ordering :is( .woocommerce-ordering, select )',
@@ -1117,6 +1279,7 @@ class ControlSelectors {
 				'quantity_decrement_button_padding'     => '{{WRAPPER}} .woocommerce-cart-form .rtsb-quantity-box-group .rtsb-quantity-btn.rtsb-quantity-minus',
 
 				'quantity_button_width'                 => '{{WRAPPER}} .woocommerce-cart-form .rtsb-quantity-box-group .rtsb-quantity-btn',
+				'quantity_btn'                          => '{{WRAPPER}} .woocommerce-cart-form .rtsb-quantity-box-group .rtsb-quantity-btn',
 				'icon_size'                             => [
 					'icon' => '{{WRAPPER}} .woocommerce-cart-form .rtsb-quantity-box-group .rtsb-quantity-btn',
 					'svg'  => '{{WRAPPER}} .woocommerce-cart-form .rtsb-quantity-box-group .rtsb-quantity-btn svg',
@@ -1515,6 +1678,9 @@ class ControlSelectors {
 					'grid_alignment'     => [
 						'text_align'      => '{{WRAPPER}} .rtsb-elementor-container, {{WRAPPER}} .rtsb-elementor-container .rtsb-grid-layout3 .rtsb-product-content, {{WRAPPER}} .rtsb-elementor-container .rtsb-grid-layout4 .rtsb-product-content',
 						'justify_content' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-category, {{WRAPPER}} .rtsb-elementor-container .rtsb-category-list, {{WRAPPER}} .rtsb-elementor-container .price-wrapper, {{WRAPPER}} .rtsb-elementor-container [class*=list-layout] .rtsb-product-category, {{WRAPPER}} .rtsb-elementor-container .rtwpvs-archive-variation-wrapper, {{WRAPPER}} .rtsb-elementor-container .product-rating, {{WRAPPER}} .rtsb-elementor-container .category-title-with-count, {{WRAPPER}} .rtsb-elementor-container .rtsb-grid-layout3 .rtsb-product-content .rtsb-product-category,{{WRAPPER}} .rtsb-elementor-container .rtsb-grid-layout4 .rtsb-product-content .rtsb-product-category,{{WRAPPER}} .rtsb-grid-layout4 .rtsb-content-footer.show-cart-text .rtsb-action-button-list',
+						// Only the "after content" bar follows the layout alignment;
+						// the bar floating above the image stays centred.
+						'action_buttons'  => '{{WRAPPER}} .rtsb-elementor-container .rtsb-action-buttons.after-content',
 					],
 				],
 				'color_scheme'   => [
@@ -1542,18 +1708,18 @@ class ControlSelectors {
 					'border_radius' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-tag-fill, {{WRAPPER}} .rtsb-elementor-container .rtsb-tag-outline',
 					'padding'       => '{{WRAPPER}} .rtsb-elementor-container .rtsb-tag-fill, {{WRAPPER}} .rtsb-elementor-container .rtsb-tag-outline, {{WRAPPER}} .rtsb-elementor-container .rtsb-badge.type-image',
 					'margin'        => '{{WRAPPER}} .rtsb-elementor-container .rtsb-tag-fill, {{WRAPPER}} .rtsb-elementor-container .rtsb-tag-outline, {{WRAPPER}} .rtsb-elementor-container .rtsb-badge.type-image',
-					'position_x'    => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-img > .rtsb-promotion',
-					'position_y'    => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-img > .rtsb-promotion',
+					'position_x'    => '{{WRAPPER}} .rtsb-elementor-container :is(.rtsb-product-img, .rtsb-gallery-slider) > .rtsb-promotion',
+					'position_y'    => '{{WRAPPER}} .rtsb-elementor-container :is(.rtsb-product-img, .rtsb-gallery-slider) > .rtsb-promotion',
 				],
 				'image'          => [
 					'overlay'              => '{{WRAPPER}} .rtsb-elementor-container.has-overlay [class*=category-single-layout] .single-category-area .rtsb-img-link::before',
 					'hover_overlay'        => '{{WRAPPER}} .rtsb-elementor-container.has-overlay .single-category-area .rtsb-img-link::after',
 					'img_bg_color'         => '{{WRAPPER}} .rtsb-product-img .rtsb-product-image, {{WRAPPER}} .rtsb-product-img .default-img',
 					'img_wrapper_bg_color' => '{{WRAPPER}} .rtsb-product-img figure',
-					'border'               => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-img figure',
+					'border'               => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-img figure, {{WRAPPER}} .rtsb-elementor-container .rtsb-list-layout2 .rtsb-product-img',
 					'width'                => '{{WRAPPER}} .rtsb-elementor-container .rtsb-grid-item .rtsb-product-image, {{WRAPPER}} .rtsb-elementor-container .rtsb-grid-item .default-img, {{WRAPPER}} .rtsb-elementor-container .rtsb-category-grid .rtsb-product-image, {{WRAPPER}} .rtsb-elementor-container .rtsb-category-grid .default-img, {{WRAPPER}} .rtsb-elementor-container .rtsb-product-img .default-img, {{WRAPPER}} .rtsb-elementor-container .rtsb-list-item .rtsb-product-image',
 					'max_width'            => '{{WRAPPER}} .rtsb-elementor-container .rtsb-grid-item .rtsb-product-img figure, {{WRAPPER}} .rtsb-elementor-container .rtsb-category-layout2 .category-title-with-image .rtsb-product-img figure,{{WRAPPER}} .rtsb-elementor-container .rtsb-product-img figure, {{WRAPPER}} .rtsb-elementor-container .rtsb-list-item .rtsb-product-img figure',
-					'border_radius'        => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-img figure, {{WRAPPER}} .rtsb-elementor-container.has-overlay [class*=category-single-layout] .single-category-area::before, {{WRAPPER}} .rtsb-elementor-container.has-overlay [class*=category-single-layout] .single-category-area::after',
+					'border_radius'        => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-img figure, {{WRAPPER}} .rtsb-elementor-container .rtsb-list-layout2 .rtsb-product-img, {{WRAPPER}} .rtsb-elementor-container.has-overlay [class*=category-single-layout] .single-category-area::before, {{WRAPPER}} .rtsb-elementor-container.has-overlay [class*=category-single-layout] .single-category-area::after',
 					'margin'               => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-img',
 
 				],
@@ -1576,6 +1742,8 @@ class ControlSelectors {
 					'rtsb_el_content_border'       => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-content, {{WRAPPER}} .rtsb-elementor-container .rtsb-row:not(.rtsb-category-layout2) .rtsb-category-content, {{WRAPPER}} .rtsb-elementor-container .rtsb-category-layout2 .category-title-with-image',
 					'content_border_hover_color'   => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-content:hover, {{WRAPPER}} .rtsb-elementor-container .rtsb-row:not(.rtsb-category-layout2) .rtsb-category-content:hover, {{WRAPPER}} .rtsb-elementor-container .rtsb-category-layout2 .category-title-with-image:hover',
 					'content_border_radius'        => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-content, {{WRAPPER}} .rtsb-elementor-container .rtsb-row:not(.rtsb-category-layout2) .rtsb-category-content, {{WRAPPER}} .rtsb-elementor-container .rtsb-category-layout2 .category-title-with-image',
+					// Carries --rtsb-card-lift; the hover rule itself is static SCSS keyed on `.rtsb-card-hover-lift`.
+					'card_hover_lift'              => '{{WRAPPER}} .rtsb-elementor-container',
 				],
 				'badges_module'  => [
 					'direction'      => '{{WRAPPER}} .rtsb-promotion .rtsb-badge-group-style',
@@ -1644,17 +1812,19 @@ class ControlSelectors {
 					'typography'         => '{{WRAPPER}} .rtsb-elementor-container .product-title',
 					'alignment'          => '{{WRAPPER}} .rtsb-elementor-container .product-title',
 					'color'              => '{{WRAPPER}} .rtsb-elementor-container .product-title',
-					'bg_color'           => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-title-wrapper,{{WRAPPER}} .rtsb-elementor-container .product-title',
+					// Wrapper first; the bare title only in layouts without a wrapper (Pro grid/slider layout 3).
+					// Matching both doubled margin/padding wherever the wrapper exists.
+					'bg_color'           => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-title-wrapper, {{WRAPPER}} .rtsb-elementor-container :not(.rtsb-product-title-wrapper) > .product-title',
 					// Layout 2 (grid/slider) reveals a hover button that overlays the title wrapper and captures :hover, so the
 					// wrapper's own :hover never fires; the extra `.rtsb-product:hover .product-title-with-btn` clause re-applies the
 					// hover text/bg/border color on product-card hover. NOTE: layout 2 fades the title text out on hover, so the
 					// hover *text* color is not visibly noticeable there — the wrapper background and border remain visible.
 					'hover_color'        => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-title-wrapper:hover .product-title, {{WRAPPER}} .rtsb-elementor-container .rtsb-product:hover .product-title-with-btn .product-title',
-					'hover_bg_color'     => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-title-wrapper:hover,{{WRAPPER}} .rtsb-elementor-container .product-title:hover, {{WRAPPER}} .rtsb-elementor-container .rtsb-product:hover .product-title-with-btn .rtsb-product-title-wrapper',
+					'hover_bg_color'     => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-title-wrapper:hover, {{WRAPPER}} .rtsb-elementor-container :not(.rtsb-product-title-wrapper) > .product-title:hover, {{WRAPPER}} .rtsb-elementor-container .rtsb-product:hover .product-title-with-btn .rtsb-product-title-wrapper',
 					'border'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-title-wrapper',
 					'border_hover_color' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-title-wrapper:hover, {{WRAPPER}} .rtsb-elementor-container .rtsb-product:hover .product-title-with-btn .rtsb-product-title-wrapper',
-					'padding'            => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-title-wrapper,{{WRAPPER}} .rtsb-elementor-container .product-title',
-					'margin'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-title-wrapper,{{WRAPPER}} .rtsb-elementor-container .product-title',
+					'padding'            => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-title-wrapper, {{WRAPPER}} .rtsb-elementor-container :not(.rtsb-product-title-wrapper) > .product-title',
+					'margin'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product-title-wrapper, {{WRAPPER}} .rtsb-elementor-container :not(.rtsb-product-title-wrapper) > .product-title',
 				],
 				'short_description'   => array_fill_keys(
 					[
@@ -1672,6 +1842,23 @@ class ControlSelectors {
 					'action_btn_alignment' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-product .rtsb-action-buttons.horizontal-floating-btn .rtsb-action-button-list',
 					'action_btn_gap'       => '{{WRAPPER}} .rtsb-elementor-container .rtsb-action-button-list',
 					'icon_gap'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-action-btn.has-text',
+					// List Layout 3 side buttons; outweighs the layout's stacked column.
+					'list_direction'       => '{{WRAPPER}} .rtsb-elementor-container .rtsb-list-layout3 .rtsb-product .rtsb-action-buttons.after-content .rtsb-action-button-list',
+					// One radius for every action button, whichever preset or layout is
+					// in use. Deliberately carries the full list/item chain: presets and
+					// layouts set their own radius at up to six classes (preset 5 uses
+					// 50% for icon-only buttons and 3px for labelled ones, Grid Layout 5
+					// and 8 use 0, Grid Layout 6 uses 30px), so anything shorter would
+					// lose to them and the control would silently do nothing.
+					'border_radius'        => '{{WRAPPER}} .rtsb-elementor-container .rtsb-action-buttons .rtsb-action-button-list .rtsb-action-button-item .rtsb-action-btn',
+					'vertical_offset'      => '{{WRAPPER}} .rtsb-elementor-container',
+					// Layout 3 hover panel. `:is()` keeps the layout class weight so it beats the Layout Design padding.
+					'hover_panel_padding'  => '{{WRAPPER}} .rtsb-elementor-container :is(.rtsb-slider-layout3, .rtsb-grid-layout3) .fade-action-button',
+					// Layout 7 bottom bar (compare, quick view) over the image.
+					'bottom_bar'           => '{{WRAPPER}} .rtsb-elementor-container :is(.rtsb-grid-layout7, .rtsb-slider-layout7) .rtsb-product .rtsb-product-img .rtsb-action-buttons.action-bottom-part',
+					// Grid Layout 5 / Special Layout 1 image panel (wishlist, compare, quick view).
+					'image_panel'          => '{{WRAPPER}} .rtsb-elementor-container :is(.rtsb-grid-layout5, .rtsb-grid-layout9) .rtsb-product-img .rtsb-action-buttons',
+					'image_panel_list'     => '{{WRAPPER}} .rtsb-elementor-container :is(.rtsb-grid-layout5, .rtsb-grid-layout9) .rtsb-product-img .rtsb-action-buttons .rtsb-action-button-list',
 				],
 				'product_price'       => [
 					'typography'              => '{{WRAPPER}} .rtsb-elementor-container .price-wrapper .price > .woocommerce-Price-amount, {{WRAPPER}} .rtsb-elementor-container .price-wrapper del',
@@ -1738,6 +1925,7 @@ class ControlSelectors {
 					'border'              => '{{WRAPPER}} .rtsb-elementor-container .rtsb-pagination ul.pagination-list li a, {{WRAPPER}} .rtsb-elementor-container .rtsb-pagination ul.pagination-list li span, {{WRAPPER}} .rtsb-elementor-container .rtsb-pagination-wrap .rtsb-load-more button, {{WRAPPER}} .rtsb-elementor-container .rtsb-archive-pagination-wrap .rtsb-load-more button',
 					'border_hover_color'  => '{{WRAPPER}} .rtsb-elementor-container .rtsb-pagination ul.pagination-list li a:hover, {{WRAPPER}} .rtsb-elementor-container .rtsb-pagination-wrap .rtsb-load-more button:hover, {{WRAPPER}} .rtsb-elementor-container .rtsb-archive-pagination-wrap .rtsb-load-more button:hover',
 					'border_active_color' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-pagination ul.pagination-list li span',
+					'icon_size'           => '{{WRAPPER}} .rtsb-elementor-container .rtsb-pagination ul.pagination-list li a[aria-label]',
 					'border_radius'       => '{{WRAPPER}} .rtsb-elementor-container .rtsb-pagination ul.pagination-list li a, {{WRAPPER}} .rtsb-elementor-container .rtsb-pagination ul.pagination-list li span, {{WRAPPER}} .rtsb-elementor-container .rtsb-pagination-wrap .rtsb-load-more button, {{WRAPPER}} .rtsb-elementor-container .rtsb-archive-pagination-wrap .rtsb-load-more button',
 					'spacing'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-pagination ul.pagination-list, {{WRAPPER}} .rtsb-elementor-container .rtsb-pagination-wrap, {{WRAPPER}} .rtsb-elementor-container .rtsb-archive-pagination-wrap',
 					'padding'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-pagination-wrap .rtsb-load-more button, {{WRAPPER}} .rtsb-elementor-container .rtsb-archive-pagination-wrap .rtsb-load-more button',
@@ -1759,43 +1947,53 @@ class ControlSelectors {
 					'hover_icon_color'   => '{{WRAPPER}} .rtsb-elementor-container .rtsb-cart .rtsb-action-btn:hover .icon',
 					'border'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-cart .rtsb-action-btn',
 					'border_hover_color' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-cart .rtsb-action-btn:hover',
-					'border_radius'      => '{{WRAPPER}} .rtsb-elementor-container .rtsb-cart .rtsb-action-btn',
+					// Second selector is one class heavier than the Action Buttons Border Radius chain,
+					// so the per-button radius overrides the shared one (same for compare/wishlist/quick view).
+					'border_radius'      => '{{WRAPPER}} .rtsb-elementor-container .rtsb-cart .rtsb-action-btn, {{WRAPPER}} .rtsb-elementor-container .rtsb-action-buttons .rtsb-action-button-list .rtsb-action-button-item.rtsb-cart .rtsb-action-btn',
 					'padding'            => '{{WRAPPER}} .rtsb-elementor-container .rtsb-cart .rtsb-action-btn',
 					'margin'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-cart .rtsb-action-btn',
 				],
 				'product_compare'     => [
-					'icon_size'          => [
+					'icon_size'           => [
 						'font_size' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn .icon',
 						'width'     => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn .icon svg',
 					],
-					'width'              => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
-					'height'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
-					'color'              => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
-					'bg_color'           => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
-					'hover_color'        => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn:hover',
-					'hover_bg_color'     => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn:hover',
-					'border'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
-					'border_hover_color' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn:hover',
-					'border_radius'      => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
-					'padding'            => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
-					'margin'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
+					'width'               => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
+					'height'              => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
+					'color'               => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
+					'bg_color'            => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
+					'hover_color'         => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn:hover',
+					'hover_bg_color'      => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn:hover',
+					'border'              => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
+					'border_hover_color'  => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn:hover',
+					// Added state: the `-remove` class is set server-side and toggled by the module JS.
+					'active_color'        => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn.rtsb-compare-remove, {{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn.rtsb-compare-remove:hover',
+					'active_bg_color'     => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn.rtsb-compare-remove, {{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn.rtsb-compare-remove:hover',
+					'active_border_color' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn.rtsb-compare-remove, {{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn.rtsb-compare-remove:hover',
+					'border_radius'       => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn, {{WRAPPER}} .rtsb-elementor-container .rtsb-action-buttons .rtsb-action-button-list .rtsb-action-button-item.rtsb-compare .rtsb-action-btn',
+					'padding'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
+					'margin'              => '{{WRAPPER}} .rtsb-elementor-container .rtsb-compare .rtsb-action-btn',
 				],
 				'product_wishlist'    => [
-					'icon_size'          => [
+					'icon_size'           => [
 						'font_size' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn .icon',
 						'width'     => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn .icon svg',
 					],
-					'width'              => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
-					'height'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
-					'color'              => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
-					'bg_color'           => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
-					'hover_color'        => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn:hover',
-					'hover_bg_color'     => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn:hover',
-					'border'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
-					'border_hover_color' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn:hover',
-					'border_radius'      => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
-					'padding'            => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
-					'margin'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
+					'width'               => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
+					'height'              => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
+					'color'               => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
+					'bg_color'            => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
+					'hover_color'         => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn:hover',
+					'hover_bg_color'      => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn:hover',
+					'border'              => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
+					'border_hover_color'  => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn:hover',
+					// Added state: the `-remove` class is set server-side and toggled by the module JS.
+					'active_color'        => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn.rtsb-wishlist-remove, {{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn.rtsb-wishlist-remove:hover',
+					'active_bg_color'     => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn.rtsb-wishlist-remove, {{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn.rtsb-wishlist-remove:hover',
+					'active_border_color' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn.rtsb-wishlist-remove, {{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn.rtsb-wishlist-remove:hover',
+					'border_radius'       => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn, {{WRAPPER}} .rtsb-elementor-container .rtsb-action-buttons .rtsb-action-button-list .rtsb-action-button-item.rtsb-wishlist .rtsb-action-btn',
+					'padding'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
+					'margin'              => '{{WRAPPER}} .rtsb-elementor-container .rtsb-wishlist .rtsb-action-btn',
 				],
 				'product_quick_view'  => [
 					'icon_size'          => [
@@ -1810,7 +2008,7 @@ class ControlSelectors {
 					'hover_bg_color'     => '{{WRAPPER}} .rtsb-elementor-container .rtsb-quick-view .rtsb-action-btn:hover',
 					'border'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-quick-view .rtsb-action-btn',
 					'border_hover_color' => '{{WRAPPER}} .rtsb-elementor-container .rtsb-quick-view .rtsb-action-btn:hover',
-					'border_radius'      => '{{WRAPPER}} .rtsb-elementor-container .rtsb-quick-view .rtsb-action-btn',
+					'border_radius'      => '{{WRAPPER}} .rtsb-elementor-container .rtsb-quick-view .rtsb-action-btn, {{WRAPPER}} .rtsb-elementor-container .rtsb-action-buttons .rtsb-action-button-list .rtsb-action-button-item.rtsb-quick-view .rtsb-action-btn',
 					'padding'            => '{{WRAPPER}} .rtsb-elementor-container .rtsb-quick-view .rtsb-action-btn',
 					'margin'             => '{{WRAPPER}} .rtsb-elementor-container .rtsb-quick-view .rtsb-action-btn',
 				],

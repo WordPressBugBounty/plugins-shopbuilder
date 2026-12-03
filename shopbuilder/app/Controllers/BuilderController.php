@@ -15,6 +15,7 @@ use RadiusTheme\SB\Controllers\Builder\BuilderCpt;
 use RadiusTheme\SB\Controllers\Hooks\BuilderHooks;
 use RadiusTheme\SB\Elementor\Controls\ImageSelectorControl;
 use RadiusTheme\SB\Elementor\Controls\Select2AjaxControl;
+use RadiusTheme\SB\Elementor\Helper\WishlistDesign;
 
 // Do not allow directly accessing this file.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -64,6 +65,7 @@ class BuilderController {
 			$this->elementor_init();
 			$this->both_builder_frontend();
 			add_action( 'elementor/editor/before_enqueue_scripts', [ $this, 'editor_scripts' ] );
+			WishlistDesign::instance();
 		}
 		// RT Select2 Ajax. Editor-only controls — privileged (logged-in) requests only, no nopriv.
 		add_action( 'wp_ajax_rtsb_select2_object_search', [ $this, 'select2_ajax_posts_filter_autocomplete' ] );
@@ -466,11 +468,30 @@ class BuilderController {
 	}
 
 	/**
+	 * Registered WooCommerce product attribute taxonomies (pa_*).
+	 *
+	 * Same source as the product filters' "Include {Attribute} Terms" controls
+	 * (Fns::get_all_attributes_name()): attributes defined in WooCommerce whose
+	 * taxonomy is registered. Empty without WooCommerce.
+	 *
+	 * @return string[]
+	 */
+	private function select2_attribute_taxonomies() {
+		if ( ! function_exists( 'wc_get_attribute_taxonomies' ) ) {
+			return [];
+		}
+
+		return array_keys( Fns::get_all_attributes_name() );
+	}
+
+	/**
 	 * Allowed source types for the editor-only Select2 AJAX controls.
 	 *
 	 * Restricts the caller-supplied post type / taxonomy to the objects these controls
 	 * actually offer, so an authenticated low-privilege user cannot probe unrelated
-	 * object types. Filterable so third-party controls can extend the list.
+	 * object types. Filterable so third-party controls can extend the list. The
+	 * registered product attribute taxonomies are allowed too, for the product
+	 * filters' "Include {Attribute} Terms" controls.
 	 *
 	 * @param string $source_name Either 'taxonomy' or 'post_type'.
 	 *
@@ -480,7 +501,10 @@ class BuilderController {
 		if ( 'taxonomy' === $source_name ) {
 			return (array) apply_filters(
 				'rtsb/elementor/select2/allowed_taxonomies',
-				[ 'all', 'category', 'post_tag', 'product_cat', 'product_tag', 'product_brand', 'rtsb_coupon_group' ]
+				array_merge(
+					[ 'all', 'category', 'post_tag', 'product_cat', 'product_tag', 'product_brand', 'rtsb_coupon_group' ],
+					$this->select2_attribute_taxonomies()
+				)
 			);
 		}
 

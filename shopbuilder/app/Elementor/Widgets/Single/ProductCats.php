@@ -44,7 +44,19 @@ class ProductCats extends ElementorWidgetBase {
 				$this->selectors['align'] => 'text-align: {{VALUE}}; justify-content: {{VALUE}};',
 			];
 		}
-		return $fields;
+		$separator = [
+			'term_separator' => [
+				'label'       => esc_html__( 'Separator', 'shopbuilder' ),
+				'type'        => 'text',
+				'placeholder' => ', ',
+				'description' => esc_html__( 'Text between the categories, e.g. " · ". Leave empty to use a comma.', 'shopbuilder' ),
+				// Pills sit side by side with a gap, so they print no separator.
+				'condition'   => [
+					'cat_display!' => 'pill',
+				],
+			],
+		];
+		return Fns::insert_controls( 'align', $fields, $separator, true ) + ProductTaxSettings::category_pills( $this );
 	}
 
 	/**

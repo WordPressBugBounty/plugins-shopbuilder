@@ -82,8 +82,9 @@ final class ShopBuilder {
 	 * Class Constructor
 	 */
 	private function __construct() {
-		$this->post_type     = 'product';
-		$this->current_theme = wp_get_theme()->get( 'Template' ) ? wp_get_theme()->get( 'Template' ) : ( wp_get_theme()->get( 'TextDomain' ) ? wp_get_theme()->get( 'TextDomain' ) : strtolower( str_replace( ' ', '', wp_get_theme()->get( 'Name' ) ) ) );
+		$this->post_type = 'product';
+		$this->refresh_current_theme();
+		add_action( 'after_setup_theme', [ $this, 'refresh_current_theme' ], 0 );
 		add_action( 'plugins_loaded', [ $this, 'init' ], 15 );
 		add_action( 'upgrader_process_complete', [ $this, 'maybe_run_after_update' ], 10, 2 );
 
@@ -137,6 +138,17 @@ final class ShopBuilder {
 		$file = ltrim( $file, '/' );
 
 		return trailingslashit( RTSB_PATH . 'assets' ) . $file;
+	}
+
+	/**
+	 * Resolve the theme slug from the theme WordPress loads, including Customizer and block theme previews.
+	 *
+	 * @return void
+	 */
+	public function refresh_current_theme() {
+		$theme = wp_get_theme();
+
+		$this->current_theme = $theme->get( 'Template' ) ? $theme->get( 'Template' ) : ( $theme->get( 'TextDomain' ) ? $theme->get( 'TextDomain' ) : strtolower( str_replace( ' ', '', $theme->get( 'Name' ) ) ) );
 	}
 
 	/**
@@ -256,7 +268,17 @@ final class ShopBuilder {
 	 * @return boolean
 	 */
 	public function has_pro() {
-		return function_exists( 'rtsbpro' ); // Fns::is_pro_authorized() will add in the future for checking pro Version Compatibility.
+		if ( ! function_exists( 'rtsbpro' ) ) {
+			return false;
+		}
+
+		// Pro boots on plugins_loaded:20. Calling its accessor earlier, or while
+		// WordPress test-loads a plugin for activation, would boot it too soon.
+		if ( ! did_action( 'plugins_loaded' ) || doing_action( 'plugins_loaded' ) || defined( 'WP_SANDBOX_SCRAPING' ) ) {
+			return true;
+		}
+
+		return null !== rtsbpro();
 	}
 
 	/**

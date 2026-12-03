@@ -125,6 +125,7 @@ class BlackFridayV2 {
 	 * Show only the first Black Friday banner when several plugins print one.
 	 *
 	 * Matches any class containing 'black-friday-notice' (rtsb-, rtrs-, tpg- etc.).
+	 * Also makes the dismiss button stand out over the banner image.
 	 *
 	 * @return void
 	 */
@@ -133,6 +134,44 @@ class BlackFridayV2 {
 		<style id="rtsb-black-friday-dedupe">
 			div[class*="black-friday-notice"] ~ div[class*="black-friday-notice"] {
 				display: none !important;
+			}
+
+			.rtsb-black-friday-notice .notice-dismiss {
+				top: 8px;
+				right: 8px;
+				z-index: 2;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 28px;
+				height: 28px;
+				padding: 0;
+				background: #fff;
+				border-radius: 50%;
+				box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+				cursor: pointer;
+				transition: background-color 0.2s ease, transform 0.2s ease;
+			}
+
+			.rtsb-black-friday-notice .notice-dismiss:before {
+				color: #1d2327;
+				transition: color 0.2s ease;
+			}
+
+			.rtsb-black-friday-notice .notice-dismiss:hover,
+			.rtsb-black-friday-notice .notice-dismiss:focus {
+				background: #d63638;
+				transform: scale(1.1);
+			}
+
+			.rtsb-black-friday-notice .notice-dismiss:hover:before,
+			.rtsb-black-friday-notice .notice-dismiss:focus:before {
+				color: #fff;
+			}
+
+			.rtsb-black-friday-notice .notice-dismiss:focus {
+				outline: 2px solid #fff;
+				outline-offset: 2px;
 			}
 		</style>
 		<?php
@@ -145,7 +184,7 @@ class BlackFridayV2 {
 	 */
 	public function render_notice() {
 		$plugin_name   = 'ShopBuilder';
-		$download_link = 'https://www.radiustheme.com/downloads/woocommerce-bundle/';
+		$download_link = 'https://www.radiustheme.com/black-friday/';
 		?>
 		<div class="notice notice-info is-dismissible rtsb-black-friday-notice"
 			data-rtsb-dismissable="woobundle_notice"

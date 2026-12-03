@@ -178,6 +178,7 @@ abstract class AdditionalQueryCustomLayout extends ElementorWidgetBase {
 				Controls\StyleFields::product_title( $this ),
 				Controls\StyleFields::short_description( $this ),
 				Controls\StyleFields::product_price( $this ),
+				Controls\StyleFields::discount_notice( $this ),
 				Controls\StyleFields::product_categories( $this ),
 				Controls\StyleFields::product_rating( $this ),
 				Controls\StyleFields::product_add_to_cart( $this ),
@@ -185,6 +186,7 @@ abstract class AdditionalQueryCustomLayout extends ElementorWidgetBase {
 				Controls\StyleFields::product_quick_view( $this ),
 				Controls\StyleFields::product_compare( $this ),
 				Controls\StyleFields::action_buttons( $this ),
+				Controls\StyleFields::variation_swatches_style( $this ),
 				Controls\StyleFields::product_badges( $this ),
 				$this->pagination_navigation(),
 				Controls\StyleFields::hover_icon_button( $this )

@@ -3,14 +3,14 @@ Contributors: techlabpro1, mamunnu, mamunur105, srafiz
 Donate link:
 Tags: Elementor, Woocommerce Builder, Elementor Woocommerce Builder, Woocommerce, Woocommerce Product
 Requires at least: 6.0
-Tested up to: 7.1
-Stable tag: 3.4.4
+Tested up to: 7.2
+Stable tag: 3.4.5
 Requires PHP: 7.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
 WooCommerce builder for Elementor includes 80+ widgets, WooCommerce templates, quick view, compare, wishlist, shop & archive page builder and more.
- 
+
 == Description ==
 [ShopBuilder](https://shopbuilderwp.com/?utm_source=WPorg&utm_medium=click&utm_campaign=org) is a powerful WooCommerce Builder for Elementor that lets you easily create custom WooCommerce pages with a drag and drop interface. ShopBuilder also includes a powerful set of WooCommerce widgets that lets you easily add products to your pages.
 
@@ -424,14 +424,31 @@ If you like the ShopBuilder Plugin, then consider checking out our other WordPre
 
 == Changelog ==
 
-= 3.4.4 (Nov 16, 2026) =
-* Security: Hardened the bundled database query builder so request values can never run as PHP functions and expose database details.
-* Security: Abandoned Cart Recovery - a visitor can update or remove only their own tracked cart, completed orders close only the cart they came from, and the scheduled email delete and reschedule actions accept only valid IDs.
-* Security: Removed an outdated copy of the plugin that was accidentally bundled in the assets folder.
-* Fix: AI content generation no longer stops with a fatal error on PHP 7.4.
-* Fix: Social Share widget no longer causes a fatal error on PHP 8 when no layout is selected.
-* Fix: Widgets and controls now register correctly when Elementor initializes before ShopBuilder.
-* Fix: Updated Variation Gallery template version headers to resolve WooCommerce outdated template warnings.
+= 3.4.5 (Dec 2, 2026) =
+* Security: Builder templates - Thank You, Order Pay and My Account previews are limited to template editors.
+* Improvement: Add to Cart - Guest errors no longer expose internal URLs or gift card codes, rejected Ajax adds open the product page.
+* Improvement: Product Visibility - Hide restricted products from guest Variation Swatches and Compare lists.
+* Improvement: Wishlist - Added modern table and shortcode design, View Cart for products in the cart; variable products keep Select Options.
+* Improvement: Product Archive (Custom) - Added Initial Preloader option, first mobile row loads with high priority, Image Width and Max-Width apply to list view only.
+* Improvement: Product Filters - Added Button input, Show Filter Title, Include/Exclude Terms and button styling, only real filters appear as active chips.
+* New: Product grids, lists and sliders - Added always-visible action buttons, Add to Cart placement, List Layout 3 button direction, hover lift, Discount Notice, swatch and pagination styling.
+* New: Product Reviews and Product Tabs - Added rating summary, review cards, empty-reviews box, review count badge, mobile tab scrolling and tab styling.
+* New: Product Images - Sticky gallery, image counter and always-visible lightbox icon.
+* New: Product Add to Cart - Quantity and button on one row, with swatch and quantity styling.
+* New: Product Categories, Tags and Meta - Pill display and custom separator.
+* New: Product Rating - Average rating number and option to hide review link brackets.
+* New: Result Count - Number styling and a realistic editor preview count.
+* Improvement: Wishlist, Compare and View Mode - Added active color controls.
+* Improvement: Additional Information and Product Description - Table and list marker styling.
+* Improvement: List Layout 2 - Discount notes show under the rating.
+* Improvement: Checkout - Order review errors show in the Notice widget, funnel plugins (e.g. CartFlows) keep their own checkout steps.
+* Fix: Astra - No more "Class Astra_Woocommerce not found" fatal error.
+* Fix: Elementor - ShopBuilder widgets stay registered when loaded early, template styles load in the page head.
+* Fix: Sliders - Correct slides per view with Elementor additional breakpoints.
+* Fix: Products Archive - No critical error or endless loading on regular pages and previews.
+* Fix: Cart Table, Cart Totals and Cross-Sells - No fatal error without a WooCommerce cart.
+* Fix: Product widgets - No empty short description box, Product Title spacing no longer applied twice.
+* Fix: Catalog Mode and Back in Stock - Wait for ShopBuilder Pro to load before activating.
+* Fix: Info Box and ShopBuilder Button - Icon colors apply to SVG icons.
 
 [See changelog for all versions.](https://raw.githubusercontent.com/radiustheme/changelog/refs/heads/main/shopbuilder.txt)
-

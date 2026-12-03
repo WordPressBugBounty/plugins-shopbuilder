@@ -67,9 +67,9 @@ class CartTable extends ElementorWidgetBase {
 	}
 
 	/**
-	 * Set Widget Keyword.
+	 * Open the quantity input wrapper.
 	 *
-	 * @return array
+	 * @return void
 	 */
 	public function before_quantity_input_field() {
 		global $product;
@@ -81,14 +81,14 @@ class CartTable extends ElementorWidgetBase {
 		<!-- Quantity Wrapper Start -->
 		<div class="rtsb-quantity-box-group rtsb-quantity-box-group-<?php echo esc_attr( $controllers['quantity_style'] . ' ' . $inner_border ); ?>">
 		<?php
-		if ( in_array( $controllers['quantity_style'], [ 'style-1', 'style-2' ] ) && $is_visible_qty ) {
+		if ( in_array( $controllers['quantity_style'], [ 'style-1', 'style-2' ], true ) && $is_visible_qty ) {
 			?>
 				<button type="button" class="rtsb-quantity-btn rtsb-quantity-minus">
 					<?php Fns::print_html( Fns::icons_manager( $controllers['decrement_icon'] ), true ); ?>
 				</button>
 				<?php
 		}
-		if ( in_array( $controllers['quantity_style'], [ 'style-3', 'style-4' ] ) && $is_visible_qty ) {
+		if ( in_array( $controllers['quantity_style'], [ 'style-3', 'style-4' ], true ) && $is_visible_qty ) {
 			?>
 				<div class="rtsb-qty-btns-group">
 					<button type="button" class="rtsb-quantity-btn rtsb-quantity-plus">
@@ -102,12 +102,17 @@ class CartTable extends ElementorWidgetBase {
 		}
 	}
 
+	/**
+	 * Close the quantity input wrapper.
+	 *
+	 * @return void
+	 */
 	public function after_quantity_input_field() {
 
 		global $product;
 		$is_visible_qty = Fns::is_visible_qty_input( $product );
 		$controllers    = $this->get_settings_for_display();
-		if ( in_array( $controllers['quantity_style'], [ 'style-1', 'style-2' ] ) && $is_visible_qty ) {
+		if ( in_array( $controllers['quantity_style'], [ 'style-1', 'style-2' ], true ) && $is_visible_qty ) {
 			?>
 			<button type="button" class="rtsb-quantity-btn rtsb-quantity-plus">
 				<?php Fns::print_html( Fns::icons_manager( $controllers['increment_icon'] ), true ); ?>
@@ -136,10 +141,7 @@ class CartTable extends ElementorWidgetBase {
 	 */
 	protected function render() {
 		$controllers = $this->get_settings_for_display();
-		$this->apply_the_hooks();
-		do_action( 'rtsb/before/product/cart/table', $controllers, $this );
-		$this->theme_support();
-		$data = [
+		$data        = [
 			'template'    => 'elementor/cart/cart-table',
 			'controllers' => $controllers,
 			'is_builder'  => $this->is_builder_mode(),
@@ -147,6 +149,15 @@ class CartTable extends ElementorWidgetBase {
 		if ( $data['is_builder'] ) {
 			wc_load_cart();
 		}
+
+		// No cart outside a normal front-end request (REST, cron, admin, element cache).
+		if ( is_null( WC()->cart ) ) {
+			return;
+		}
+
+		$this->apply_the_hooks();
+		do_action( 'rtsb/before/product/cart/table', $controllers, $this );
+		$this->theme_support();
 
 		if ( ! empty( $controllers['cart_empty_message'] ) ) {
 			add_filter( 'wc_empty_cart_message', [ $this, 'cart_empty_message' ] );

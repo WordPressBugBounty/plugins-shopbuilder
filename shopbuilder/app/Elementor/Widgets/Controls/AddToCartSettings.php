@@ -44,9 +44,23 @@ class AddToCartSettings {
 		return QuantityFields::quantity_fields( $widget ) +
 			self::add_to_cart_fields() +
 			self::add_to_cart_style() +
+			self::discount_notice_fields() +
 			self::product_price_style_fields() +
 			QuantityFields::quantity_style_fields( $widget ) +
 			self::variation_style_fields();
+	}
+
+	/**
+	 * Variation price and variation style fields, for catalog products that keep
+	 * their variation options (Catalog Mode "Show Variation Options").
+	 *
+	 * @param object $widget object.
+	 * @return array
+	 */
+	public static function variation_fields( $widget ) {
+		self::$widget    = $widget;
+		self::$selectors = $widget->selectors;
+		return self::product_price_style_fields() + self::variation_style_fields();
 	}
 
 	/**
@@ -134,7 +148,85 @@ class AddToCartSettings {
 			],
 		];
 		$fields       = Fns::insert_controls( 'button_padding', $fields, $insert_array );
+		$fields       = Fns::insert_controls( 'button_width', $fields, self::button_fill_row_fields(), true );
 		return $fields;
+	}
+
+	/**
+	 * "Fill Remaining Row Width": the quantity box and the button share one flex
+	 * row and the button takes the space left. Opt-in, so saved widgets keep the
+	 * theme's floated quantity layout.
+	 *
+	 * @return array
+	 */
+	public static function button_fill_row_fields() {
+		$fill_row = self::$selectors['button_fill_row'];
+
+		return [
+			'button_fill_row'     => [
+				'label'       => esc_html__( 'Fill Remaining Row Width', 'shopbuilder' ),
+				'type'        => 'switch',
+				'description' => esc_html__( 'Puts the quantity box and the button on one row; the button takes the remaining width.', 'shopbuilder' ),
+				'selectors'   => [
+					$fill_row['row']        => 'display: flex; flex-wrap: wrap; align-items: center; gap: var(--rtsb-atc-row-gap, 10px);',
+					$fill_row['row_pseudo'] => 'display: none;',
+					$fill_row['quantity']   => 'float: none; margin: 0 !important;',
+					// Themes add a bottom margin to the button, which would lift it off the row's centre.
+					$fill_row['button']     => 'flex: 1 1 auto; margin-top: 0; margin-bottom: 0;',
+				],
+			],
+			'quantity_button_gap' => [
+				'label'      => esc_html__( 'Quantity to Button Gap', 'shopbuilder' ),
+				'type'       => 'slider',
+				'mode'       => 'responsive',
+				'size_units' => [ 'px' ],
+				'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 60,
+					],
+				],
+				'condition'  => [
+					'button_fill_row' => 'yes',
+				],
+				'selectors'  => [
+					self::$selectors['quantity_button_gap'] => '--rtsb-atc-row-gap: {{SIZE}}{{UNIT}};',
+				],
+			],
+		];
+	}
+
+	/**
+	 * Spacing of the Volume Discount and Buy X Get Y / BOGO notices printed above
+	 * the add to cart form. No default, so saved widgets keep the module setting.
+	 *
+	 * @return array
+	 */
+	public static function discount_notice_fields() {
+		if ( ! rtsb()->has_pro() || empty( self::$selectors['discount_notice_margin'] ) ) {
+			return [];
+		}
+
+		return [
+			'discount_notice_section'     => [
+				'mode'  => 'section_start',
+				'tab'   => 'style',
+				'label' => esc_html__( 'Discount Notice', 'shopbuilder' ),
+			],
+			'discount_notice_margin'      => [
+				'mode'        => 'responsive',
+				'type'        => 'dimensions',
+				'label'       => esc_html__( 'Margin', 'shopbuilder' ),
+				'description' => esc_html__( 'Space around the Volume Discount and Buy X Get Y / BOGO notices above the add to cart button. Overrides the module setting.', 'shopbuilder' ),
+				'size_units'  => [ 'px', 'em' ],
+				'selectors'   => [
+					self::$selectors['discount_notice_margin'] => 'margin: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			],
+			'discount_notice_section_end' => [
+				'mode' => 'section_end',
+			],
+		];
 	}
 
 	/**
@@ -293,7 +385,8 @@ class AddToCartSettings {
 				'size_units' => [ 'px', '%' ],
 				'type'       => 'dimensions',
 				'selectors'  => [
-					self::$selectors['quantity_wrapper_radius'] => 'border-radius: {{TOP}}px {{RIGHT}}px {{BOTTOM}}px {{LEFT}}px;',
+					// overflow: the +/- buttons' backgrounds follow the rounded corners.
+					self::$selectors['quantity_wrapper_radius'] => 'border-radius: {{TOP}}px {{RIGHT}}px {{BOTTOM}}px {{LEFT}}px; overflow: hidden;',
 				],
 				'condition'  => [
 					'quantity_style' => [ 'style-1', 'style-2' ],
@@ -479,6 +572,25 @@ class AddToCartSettings {
 					':root' => '--variation-attr-border-radius:{{SIZE}}{{UNIT}};',
 				],
 			],
+			// Per-type overrides: empty keeps Border Radius for every swatch type.
+			'variation_color_border_radius'   => [
+				'label'       => esc_html__( 'Color / Image Swatch Radius', 'shopbuilder' ),
+				'description' => esc_html__( 'Overrides Border Radius for color and image swatches. Leave empty to use Border Radius.', 'shopbuilder' ),
+				'size_units'  => [ 'px', '%' ],
+				'type'        => 'slider',
+				'selectors'   => [
+					self::$selectors['variation_color_border_radius'] => 'border-radius: {{SIZE}}{{UNIT}};',
+				],
+			],
+			'variation_button_border_radius'  => [
+				'label'       => esc_html__( 'Button Swatch Radius', 'shopbuilder' ),
+				'description' => esc_html__( 'Overrides Border Radius for button swatches. Leave empty to use Border Radius.', 'shopbuilder' ),
+				'size_units'  => [ 'px', '%' ],
+				'type'        => 'slider',
+				'selectors'   => [
+					self::$selectors['variation_button_border_radius'] => 'border-radius: {{SIZE}}{{UNIT}};',
+				],
+			],
 			'variation_swatch_border_color'   => [
 				'label'       => esc_html__( 'Swatch Border Color', 'shopbuilder' ),
 				'type'        => 'color',
@@ -495,6 +607,22 @@ class AddToCartSettings {
 					self::$selectors['variation_swatch_selected_color'] => '--attribute-border-color-hover: {{VALUE}};',
 				],
 			],
+			'variation_selected_bg_color'     => [
+				'label'       => esc_html__( 'Selected Button Background', 'shopbuilder' ),
+				'type'        => 'color',
+				'description' => esc_html__( 'Background of the selected button swatch.', 'shopbuilder' ),
+				'selectors'   => [
+					self::$selectors['variation_selected_bg_color'] => 'background-color: {{VALUE}};',
+				],
+			],
+			'variation_selected_text_color'   => [
+				'label'       => esc_html__( 'Selected Button Text Color', 'shopbuilder' ),
+				'type'        => 'color',
+				'description' => esc_html__( 'Text color of the selected button swatch.', 'shopbuilder' ),
+				'selectors'   => [
+					self::$selectors['variation_selected_text_color'] => 'color: {{VALUE}};',
+				],
+			],
 			'variation_item_margin'           => [
 				'label'      => esc_html__( 'Variation Item Margin', 'shopbuilder' ),
 				'type'       => 'dimensions',
@@ -502,6 +630,13 @@ class AddToCartSettings {
 				'selectors'  => [
 					self::$selectors['variation_item_margin'] => 'margin: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}} !important;',
 				],
+			],
+			// Some themes (e.g. Astra) draw a line under the options; choose "None" to remove it.
+			'variations_table_border'         => [
+				'mode'     => 'group',
+				'type'     => 'border',
+				'label'    => esc_html__( 'Options Table Border', 'shopbuilder' ),
+				'selector' => self::$selectors['variations_table_border'],
 			],
 			'variation_checkmark_heading'     => [
 				'type'            => 'html',

@@ -30,6 +30,9 @@ use RadiusTheme\SB\Models\ModuleList;
 use RadiusTheme\SB\Models\GeneralList;
 use RadiusTheme\SB\Models\ElementList;
 use RadiusTheme\SB\Controllers\AssetRegistry;
+use RadiusTheme\SBPRO\Modules\CatalogMode\CatalogModeFns;
+use RadiusTheme\SBPRO\Modules\BackInStockNotifier\BackInStockNotifierFrontEnd;
+use RadiusTheme\SBPRO\Elementor\Widgets\Controls\CatalogButtonSettings;
 
 /**
  * Fns class
@@ -168,6 +171,72 @@ class Fns {
 	public static function get_nonce() {
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		return isset( $_REQUEST[ rtsb()->nonceId ] ) ? sanitize_text_field( $_REQUEST[ rtsb()->nonceId ] ) : null;
+	}
+
+	/**
+	 * Whether a caller-supplied product may be exposed to the current request.
+	 *
+	 * Guards the guest-facing product endpoints (variation swap, lookbook, compare,
+	 * cross-sell, back-in-stock, catalog proxy) against disclosing draft, pending,
+	 * private or password-protected products. The product id comes from untrusted
+	 * input, so this is an authorization check, not mere validation:
+	 *
+	 * - Not a WooCommerce product object  -> denied (also prevents fatals on a bad id).
+	 * - A variation                        -> judged by its parent product.
+	 * - Published and not password-locked  -> allowed (catalog-"hidden" products stay
+	 *   reachable by direct link, as the store intends; visibility is deliberately
+	 *   NOT narrowed here to avoid breaking legitimate hidden-but-public products).
+	 * - Any other status                   -> allowed only to a user who can read that
+	 *   post (editors/owners), never to anonymous visitors.
+	 *
+	 * @param int|\WC_Product $product Product id or object.
+	 *
+	 * @return bool
+	 */
+	public static function is_product_publicly_viewable( $product ) {
+		if ( ! function_exists( 'wc_get_product' ) ) {
+			return false;
+		}
+
+		$product = $product instanceof \WC_Product ? $product : wc_get_product( $product );
+
+		if ( ! $product instanceof \WC_Product ) {
+			return false;
+		}
+
+		// A variation must pass its own visibility check first: a published parent
+		// must never expose a draft/private/pending (e.g. disabled) variation's data.
+		if ( $product->is_type( 'variation' ) ) {
+			if ( ! self::is_post_publicly_viewable( $product->get_id() ) ) {
+				return false;
+			}
+
+			$check_id = $product->get_parent_id();
+		} else {
+			$check_id = $product->get_id();
+		}
+
+		if ( ! $check_id ) {
+			return false;
+		}
+
+		return self::is_post_publicly_viewable( $check_id );
+	}
+
+	/**
+	 * Whether a post is publicly viewable: published and not password-locked, or
+	 * readable by the current (logged-in) user. Helper for is_product_publicly_viewable().
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return bool
+	 */
+	private static function is_post_publicly_viewable( $post_id ) {
+		if ( 'publish' === get_post_status( $post_id ) ) {
+			return ! post_password_required( $post_id );
+		}
+
+		return current_user_can( 'read_post', $post_id );
 	}
 
 	/**
@@ -1239,17 +1308,19 @@ class Fns {
 			case 'image':
 				$allowed_html = [
 					'img' => [
-						'src'      => [],
-						'data-src' => [],
-						'alt'      => [],
-						'height'   => [],
-						'width'    => [],
-						'class'    => [],
-						'id'       => [],
-						'style'    => [],
-						'srcset'   => [],
-						'loading'  => [],
-						'sizes'    => [],
+						'src'           => [],
+						'data-src'      => [],
+						'alt'           => [],
+						'height'        => [],
+						'width'         => [],
+						'class'         => [],
+						'id'            => [],
+						'style'         => [],
+						'srcset'        => [],
+						'loading'       => [],
+						'sizes'         => [],
+						'fetchpriority' => [],
+						'decoding'      => [],
 					],
 					'div' => [
 						'class' => [],
@@ -1864,7 +1935,7 @@ class Fns {
 	 * @param bool        $hover Hover image.
 	 * @param bool        $gallery Gallery image.
 	 * @param bool        $custom_image_id Custom category image ID.
-	 * @param bool|string $priority Eager/priority hint: 'high', 'eager', or false (default lazy).
+	 * @param bool|string $priority Loading hint from ImagePriority::resolve(): 'high', 'eager', 'lazy', or false (WordPress core decides).
 	 *
 	 * @return string|null
 	 */
@@ -1909,15 +1980,13 @@ class Fns {
 			'alt'   => $alt_tag,
 		];
 
-		// Eager-load above-the-fold images so the LCP candidate is fetched
-		// immediately instead of being lazy-loaded after render-blocking CSS.
-		// Only the first image is marked fetchpriority=high to avoid competing hints.
-		if ( $priority ) {
-			$attr['loading'] = 'eager';
-
-			if ( 'high' === $priority ) {
-				$attr['fetchpriority'] = 'high';
-			}
+		// Explicit loading hints; unknown values add nothing so WordPress core
+		// optimization applies. 'eager' never implies fetchpriority=high.
+		if ( 'high' === $priority ) {
+			$attr['loading']       = 'eager';
+			$attr['fetchpriority'] = 'high';
+		} elseif ( 'eager' === $priority || 'lazy' === $priority ) {
+			$attr['loading'] = $priority;
 		}
 
 		if ( $a_id ) {
@@ -2045,6 +2114,37 @@ class Fns {
 		$field_value = apply_filters( 'rtsb/get_post_custom_field_value/' . $field_key, $field_value, $field_key );
 
 		return sprintf( '<span class="rtsb-woo-custom-field">%s</span>', $field_value );
+	}
+
+	/**
+	 * Wrap the numbers of a "Showing 1–12 of 29 results" text in spans so they can be
+	 * styled separately. Only text nodes are touched, never tag attributes.
+	 *
+	 * @param string $html Result count HTML or text.
+	 *
+	 * @return string
+	 */
+	public static function wrap_result_count_numbers( $html ) {
+		if ( ! is_string( $html ) || '' === $html ) {
+			return $html;
+		}
+
+		$parts = preg_split( '/(<[^>]*>)/', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+
+		if ( false === $parts ) {
+			return $html;
+		}
+
+		foreach ( $parts as $i => $part ) {
+			if ( '' === $part || '<' === $part[0] ) {
+				continue;
+			}
+
+			// Skip digits that belong to HTML entities such as &#8211;.
+			$parts[ $i ] = preg_replace( '/(?<![&#\w])\d+(?![\w;])/', '<span class="rtsb-result-number">$0</span>', $part );
+		}
+
+		return implode( '', $parts );
 	}
 
 	/**
@@ -2690,7 +2790,10 @@ class Fns {
 	 * @return boolean
 	 */
 	public static function is_catalog_mode() {
-		return function_exists( 'rtsbpro' ) && self::is_module_active( 'catalog_mode' );
+		return rtsb()->has_pro()
+			&& self::is_module_active( 'catalog_mode' )
+			&& class_exists( CatalogModeFns::class )
+			&& class_exists( CatalogButtonSettings::class );
 	}
 	/**
 	 * Checks if back in stock notifier is active
@@ -2698,7 +2801,9 @@ class Fns {
 	 * @return boolean
 	 */
 	public static function is_back_in_stock_notifier_enable() {
-		return function_exists( 'rtsbpro' ) && self::is_module_active( 'back_in_stock_notifier' );
+		return rtsb()->has_pro()
+			&& self::is_module_active( 'back_in_stock_notifier' )
+			&& class_exists( BackInStockNotifierFrontEnd::class );
 	}
 
 	/**
@@ -3165,11 +3270,7 @@ class Fns {
 		foreach ( $_GET as $raw_key => $raw_value ) {
 			$key = sanitize_key( $raw_key );
 
-			if ( '' === $key || in_array( $key, $skip_keys, true ) ) {
-				continue;
-			}
-
-			if ( 0 === strpos( $key, 'query_type_' ) ) {
+			if ( '' === $key || in_array( $key, $skip_keys, true ) || ! self::is_active_filter_key( $key ) ) {
 				continue;
 			}
 
@@ -3266,6 +3367,25 @@ class Fns {
 
 		return $html;
 		// phpcs:enable
+	}
+
+	/**
+	 * Whether a query string key is a product filter (unknown keys never become chips).
+	 *
+	 * @param string $key Sanitized query string key.
+	 *
+	 * @return bool
+	 */
+	private static function is_active_filter_key( $key ) {
+		if ( in_array( $key, [ 's', 'search', 'rating_filter', 'sale_filter' ], true ) ) {
+			$is_filter = true;
+		} elseif ( 0 === strpos( $key, 'filter_' ) ) {
+			$is_filter = taxonomy_exists( 'pa_' . substr( $key, 7 ) );
+		} else {
+			$is_filter = taxonomy_exists( $key ) && is_object_in_taxonomy( 'product', $key );
+		}
+
+		return (bool) apply_filters( 'rtsb/active_filters/is_filter_key', $is_filter, $key );
 	}
 
 	/**

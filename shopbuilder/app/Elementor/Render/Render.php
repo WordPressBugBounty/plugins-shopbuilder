@@ -18,6 +18,7 @@ use WC_Product_Query;
 use RadiusTheme\SB\Helpers\Fns;
 use RadiusTheme\SB\Models\QueryArgs;
 use RadiusTheme\SB\Helpers\BuilderFns;
+use RadiusTheme\SB\Helpers\ImagePriority;
 use RadiusTheme\SB\Traits\SingletonTrait;
 use RadiusTheme\SB\Traits\ActionBtnTraits;
 use RadiusTheme\SB\Elementor\Helper\RenderHelpers;
@@ -292,7 +293,9 @@ class Render {
 	}
 
 	/**
-	 * WC Product loop.
+	 * WC Product loop (Products Archive Custom, initial server render).
+	 *
+	 * The only loop whose first images may receive fetchpriority="high".
 	 *
 	 * @param object $query The query.
 	 * @param array  $settings Settings.
@@ -309,6 +312,8 @@ class Render {
 
 		$i      = 0;
 		$layout = RenderHelpers::filter_layout( esc_html( $settings['layout'] ), $template );
+
+		$settings[ ImagePriority::HIGH_PRIORITY_SCOPE ] = true;
 
 		while ( $query->have_posts() ) {
 			$query->the_post();
@@ -469,8 +474,7 @@ class Render {
 
 		$pagination = $metas['pagination'];
 
-		$page_type       = BuilderFns::builder_type( get_the_ID() );
-		$is_preview      = BuilderFns::is_builder_preview() && array_key_exists( $page_type, BuilderFns::builder_page_types() );
+		$is_preview      = BuilderFns::needs_isolated_product_query();
 		$raw_settings    = $widget->get_settings_for_display();
 		$widget_per_page = ! empty( $raw_settings['posts_per_page'] ) ? absint( $raw_settings['posts_per_page'] ) : 0;
 		$wc_per_page     = wc_get_default_products_per_row() * wc_get_default_product_rows_per_page();
@@ -526,7 +530,9 @@ class Render {
 		if ( woocommerce_product_loop() ) {
 			if ( wc_get_loop_prop( 'total' ) ) {
 
-				// Row.
+				// Row. Archive-only initial preloader decision (other row() callers keep the global rule).
+				$metas['archive_initial_preloader'] = RenderHelpers::archive_initial_preloader( $metas );
+
 				$this->row( $this->wc_product_loop( $wp_query, $metas, $template ), $metas, '', $settings );
 			}
 
@@ -627,7 +633,8 @@ class Render {
 
 			setup_postdata( $GLOBALS['post'] =& $post_object ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, Squiz.PHP.DisallowMultipleAssignments.Found
 
-			// Loop arg.
+			// Loop arg. No position: Related/Upsells/Cross-Sells sit below the
+			// fold, so their images keep WordPress core loading behaviour.
 			$arg = $this->arg_dataset( $metas, $_product );
 			// Get template.
 			$html .= Fns::load_template( $template . $settings['layout'], $arg, true );
@@ -738,14 +745,14 @@ class Render {
 	/**
 	 * Builds an array with meta values.
 	 *
-	 * @param array  $meta Meta values.
-	 * @param object $product Product object.
-	 * @param bool   $lazy_load Lazy Load.
-	 * @param int    $i Integer.
+	 * @param array    $meta Meta values.
+	 * @param object   $product Product object.
+	 * @param bool     $lazy_load Lazy Load.
+	 * @param int|null $i One-based product position; null when unknown (no image priority).
 	 *
 	 * @return array
 	 */
-	public function arg_dataset( array $meta, object $product, bool $lazy_load = false, $i = 0 ) {
+	public function arg_dataset( array $meta, object $product, bool $lazy_load = false, $i = null ) {
 		$post_id = $product->get_id();
 		$arg     = $this->build_product_arg(
 			[
@@ -764,14 +771,14 @@ class Render {
 	/**
 	 * Builds an array with meta values for WP_Query.
 	 *
-	 * @param array $meta Meta values.
-	 * @param int   $post_id Post ID.
-	 * @param bool  $lazy_load Lazy Load.
-	 * @param int   $i Integer.
+	 * @param array    $meta Meta values.
+	 * @param int      $post_id Post ID.
+	 * @param bool     $lazy_load Lazy Load.
+	 * @param int|null $i One-based product position; null when unknown (no image priority).
 	 *
 	 * @return array
 	 */
-	public function wp_arg_dataset( array $meta, int $post_id, bool $lazy_load = false, $i = 0 ) {
+	public function wp_arg_dataset( array $meta, int $post_id, bool $lazy_load = false, $i = null ) {
 		// phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict
 		if ( ( empty( $meta ) && ! $post_id ) || ! in_array( get_post_type( $post_id ), [ 'product_variation', 'product' ] ) ) {
 			return [];
@@ -933,7 +940,7 @@ class Render {
 	/**
 	 * Building product args.
 	 *
-	 * @param array $args Args.
+	 * @param array $args Args. `i` is the one-based product position (null when unknown).
 	 * @return array
 	 */
 	public function build_product_arg( $args ) {
@@ -943,8 +950,10 @@ class Render {
 			'type'      => $p_type,
 			'meta'      => $meta,
 			'lazy_load' => $lazy_load,
-			'i'         => $i,
+			'i'         => $position,
 		) = $args;
+
+		$i = absint( $position );
 
 		$arg                   = [];
 		$arg['class']          = null;
@@ -1074,7 +1083,11 @@ class Render {
 					]
 				);
 			}
+
+			$arg = $this->apply_add_to_cart_placement( $arg, $meta );
 		}
+
+		$arg = $this->apply_swatch_cart_position( $arg );
 
 		if ( in_array( 'quick_view', $meta['visibility'], true ) ) {
 			add_filter( 'rtsb/module/quick_view/button_params', [ $this, 'button_classes' ] );
@@ -1091,23 +1104,9 @@ class Render {
 			add_filter( 'rtsb/module/wishlist/icon_html', [ $this, 'wishlist_icon' ] );
 		}
 
-		// Eager-load the above-the-fold product images so the LCP candidate is
-		// fetched immediately instead of being lazy-loaded after render-blocking
-		// CSS and layout. Defaults to the mobile viewport row count (Lighthouse
-		// scores mobile); eagering below-the-fold images would only steal
-		// bandwidth from the visible ones. Filterable per layout.
-		$eager_count = (int) apply_filters( 'rtsb/loop/eager_image_count', 6, $meta );
-
-		// The mobile LCP is often NOT the first card but the top-right one in a
-		// 2-column grid, so the first *row* of images gets fetchpriority=high to
-		// promote the real LCP candidate ahead of render-blocking CSS. Kept small
-		// (default 2 = one mobile row) to avoid competing high-priority requests.
-		$high_count   = (int) apply_filters( 'rtsb/loop/fetchpriority_high_count', 2, $meta );
-		$img_priority = false;
-
-		if ( $i <= $eager_count ) {
-			$img_priority = $i <= $high_count ? 'high' : 'eager';
-		}
+		// Loading hint from the product's one-based position; an unknown
+		// position never receives a hint (see ImagePriority::resolve()).
+		$img_priority = ImagePriority::resolve( $position, $meta );
 
 		$arg['img_html'] = $meta['f_img'] ? Fns::get_product_image_html(
 			'product',
@@ -1150,6 +1149,10 @@ class Render {
 			$arg['hover_btn_icon'] = '<span class="icon">' . Fns::icons_manager( $meta['hover_btn_icon'], 'hover-btn-icon' ) . '</span>';
 		}
 
+		// img_priority: resolved main-image hint, for renderers that rebuild the
+		// main image instead of printing img_html (e.g. Pro product gallery).
+		// archive_scope: true only for the Product Archive (Custom) loop; such
+		// renderers must apply img_priority only when it is set.
 		$arg['img_args'] = [
 			'p_id'           => $arg['p_id'],
 			'title'          => get_the_title(),
@@ -1157,11 +1160,62 @@ class Render {
 			'image_link'     => $arg['image_link'],
 			'img_html'       => $arg['img_html'],
 			'hover_img_html' => $arg['hover_img_html'],
+			'img_priority'   => $img_priority,
+			'archive_scope'  => ! empty( $meta[ ImagePriority::HIGH_PRIORITY_SCOPE ] ),
 			'meta'           => $meta,
 		];
 
 		return $arg;
 	}
+
+	/**
+	 * Moves the add to cart button out of the action buttons and into the
+	 * content area when the widget placement is set to content.
+	 * Supported by Grid Layout 1, Grid/Slider Layout 3 and List Layout 3.
+	 *
+	 * @param array $arg  Template args.
+	 * @param array $meta Widget meta.
+	 *
+	 * @return array
+	 */
+	private function apply_add_to_cart_placement( $arg, $meta ) {
+		if ( ! in_array( $meta['layout'] ?? '', [ 'grid-layout1', 'grid-layout3', 'slider-layout3', 'list-layout3' ], true ) || 'content' !== ( $meta['add_to_cart_placement'] ?? 'action' ) ) {
+			return $arg;
+		}
+
+		$arg['raw_settings']['rtsb_content_add_to_cart'] = $arg['add_to_cart'];
+		$arg['items']                                    = array_values( array_diff( $arg['items'], [ 'add_to_cart' ] ) );
+		$arg['add_to_cart']                              = '';
+
+		return $arg;
+	}
+
+	/**
+	 * Resolves the "Before Add to Cart Button" swatch position.
+	 *
+	 * Only possible when the add to cart button is rendered in the content
+	 * area; everywhere else it falls back to the top of the content.
+	 *
+	 * @param array $arg Template args.
+	 *
+	 * @return array
+	 */
+	private function apply_swatch_cart_position( $arg ) {
+		if ( 'cart' !== $arg['swatch_position'] ) {
+			return $arg;
+		}
+
+		if ( empty( $arg['raw_settings']['rtsb_content_add_to_cart'] ) || ! in_array( 'swatches', $arg['items'], true ) ) {
+			$arg['swatch_position'] = 'top';
+
+			return $arg;
+		}
+
+		$arg['raw_settings']['rtsb_content_swatch_type'] = $arg['swatch_type'];
+
+		return $arg;
+	}
+
 	/**
 	 * Renders add to cart button.
 	 *

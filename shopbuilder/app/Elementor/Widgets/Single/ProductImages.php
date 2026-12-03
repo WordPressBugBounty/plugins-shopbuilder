@@ -523,6 +523,138 @@ class ProductImages extends ElementorWidgetBase {
 	}
 
 	/**
+	 * Print the image counter ("1 / 5") over the Variation Gallery main slider.
+	 *
+	 * Hooked only while this widget renders with "Show Image Counter?" on. The
+	 * Variation Gallery script keeps the numbers in step with the slider.
+	 *
+	 * @param array $images Attachment IDs shown in the main slider.
+	 *
+	 * @return void
+	 */
+	public function render_image_counter( $images ) {
+		$total = is_array( $images ) ? count( $images ) : 0;
+		?>
+		<div class="rtsb-vg-counter<?php echo esc_attr( $total < 2 ? ' rtsb-vg-counter-hidden' : '' ); ?>" aria-hidden="true">
+			<span class="rtsb-vg-counter-current">1</span> / <span class="rtsb-vg-counter-total"><?php echo esc_html( $total ); ?></span>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Print the "Sticky Gallery?" fallback script.
+	 *
+	 * Some themes put `overflow: hidden` on a page wrapper (Storefront's `#page`), which
+	 * stops CSS `position: sticky`. Only on such pages, the script keeps the gallery in
+	 * view by moving it inside its column with a transform; elsewhere it does nothing.
+	 * Printed only while the switch is on.
+	 *
+	 * @return void
+	 */
+	private function sticky_gallery_script() {
+		?>
+		<script>
+			(function () {
+				if (window.rtsbStickyGallery) {
+					window.rtsbStickyGallery.scan();
+					return;
+				}
+				var desktop = window.matchMedia('(min-width: 1025px)');
+				var items = [];
+				var ticking = false;
+
+				// True when a parent clips overflow without scrolling (e.g. `overflow-x: hidden`
+				// on a page wrapper): CSS sticky then has nothing to stick to.
+				function isBlocked(el) {
+					var root = document.documentElement;
+					var rootStyle = getComputedStyle(root);
+					var rootVisible = 'visible' === rootStyle.overflowX && 'visible' === rootStyle.overflowY;
+					for (var p = el.parentElement; p && p !== root; p = p.parentElement) {
+						var cs = getComputedStyle(p);
+						if (!/hidden|auto|scroll/.test(cs.overflowX + ' ' + cs.overflowY)) {
+							continue;
+						}
+						// The body's overflow goes to the viewport while the html element keeps the default.
+						if (p === document.body && rootVisible) {
+							continue;
+						}
+						// A parent that really scrolls is fine: CSS sticky sticks inside it.
+						return !(/auto|scroll/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 1);
+					}
+					return false;
+				}
+
+				function update() {
+					ticking = false;
+					items = items.filter(function (item) {
+						return document.contains(item.el);
+					});
+					items.forEach(function (item) {
+						var el = item.el;
+						var y = 0;
+						if (desktop.matches && el.classList.contains('rtsb-sticky-gallery-yes')) {
+							var col = el.parentElement;
+							var rect = el.getBoundingClientRect();
+							var natural = rect.top - item.y;
+							var colBottom = col.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(col).paddingBottom) || 0);
+							y = Math.max(0, Math.min(item.top - natural, colBottom - natural - rect.height));
+						}
+						if (y !== item.y) {
+							item.y = y;
+							el.style.transform = y ? 'translateY(' + y + 'px)' : '';
+						}
+					});
+				}
+
+				function requestUpdate() {
+					if (!ticking) {
+						ticking = true;
+						window.requestAnimationFrame(update);
+					}
+				}
+
+				function scan() {
+					if (!desktop.matches) {
+						requestUpdate();
+						return;
+					}
+					document.querySelectorAll('.elementor-widget.rtsb-sticky-gallery-yes').forEach(function (el) {
+						var item = items.filter(function (i) {
+							return i.el === el;
+						})[0];
+						if (!item) {
+							if (!isBlocked(el)) {
+								return;
+							}
+							item = { el: el, y: 0, top: 0 };
+							items.push(item);
+						}
+						// Read the CSS sticky top (offset + admin bar) before switching it off.
+						el.classList.remove('rtsb-sticky-gallery-js');
+						item.top = parseFloat(getComputedStyle(el).top) || 0;
+						el.classList.add('rtsb-sticky-gallery-js');
+					});
+					requestUpdate();
+				}
+
+				window.rtsbStickyGallery = { scan: scan };
+				window.addEventListener('scroll', requestUpdate, { passive: true });
+				window.addEventListener('resize', requestUpdate, { passive: true });
+				window.addEventListener('load', scan);
+				if (desktop.addEventListener) {
+					desktop.addEventListener('change', scan);
+				}
+				if ('loading' === document.readyState) {
+					document.addEventListener('DOMContentLoaded', scan);
+				} else {
+					scan();
+				}
+			})();
+		</script>
+		<?php
+	}
+
+	/**
 	 * Render Function
 	 *
 	 * @return void
@@ -555,7 +687,20 @@ class ProductImages extends ElementorWidgetBase {
 			add_filter( 'rtsb/vg/show/thumbnails', '__return_false' );
 		}
 
+		$show_image_counter = 'yes' === ( $controllers['show_image_counter'] ?? '' ) && 'grid' !== ( $controllers['image_layout'] ?? '' );
+		if ( $show_image_counter ) {
+			add_action( 'rtsb/vg/main/slider/overlay', [ $this, 'render_image_counter' ] );
+		}
+
 		Fns::load_template( $data['template'], $data );
+
+		if ( $show_image_counter ) {
+			remove_action( 'rtsb/vg/main/slider/overlay', [ $this, 'render_image_counter' ] );
+		}
+
+		if ( 'yes' === ( $controllers['sticky_gallery'] ?? '' ) ) {
+			$this->sticky_gallery_script();
+		}
 
 		if ( $hide_vg_thumbnails ) {
 			remove_filter( 'rtsb/vg/show/thumbnails', '__return_false' );

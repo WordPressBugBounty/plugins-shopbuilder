@@ -247,7 +247,8 @@ class BuilderHooks {
 	 *
 	 * Firing elementor/post/render for the template id here — before Elementor's
 	 * priority-20 style pass — registers the template with the atomic styles manager so
-	 * its styles are generated and enqueued. enqueue_styles() loads the classic post CSS.
+	 * its styles are generated and enqueued. The classic post CSS is enqueued by
+	 * enqueue_template_post_css(), so it prints in the head, not as a late footer style.
 	 *
 	 * @return void
 	 */
@@ -272,11 +273,6 @@ class BuilderHooks {
 		// collects these post ids and renders their styles on after_enqueue_post_styles).
 		do_action( 'elementor/post/render', $this->builder_page_id );
 
-		// Classic per-post document CSS (post-{id}.css) and font dependencies.
-		if ( method_exists( $document, 'enqueue_styles' ) ) {
-			$document->enqueue_styles();
-		}
-
 		// Elementor hooks its own frontend enqueue_styles() pass only when the
 		// *queried* object is a singular Elementor document (Frontend::init).
 		// On ShopBuilder frontend pages the queried object (shop/archive/cart/
@@ -300,6 +296,9 @@ class BuilderHooks {
 			return;
 		}
 
+		// Classic per-post document CSS (post-{id}.css) and its fonts/icons.
+		$this->enqueue_template_post_css( $document );
+
 		// Enqueues the elementor-frontend base stylesheet; one-shot (internal
 		// static guard) so it is a no-op if something already ran it.
 		$frontend->enqueue_styles();
@@ -315,6 +314,41 @@ class BuilderHooks {
 		// styles manager, and wp_enqueue_style() de-duplicates handles, so the
 		// extra pass is safe.
 		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+	}
+
+	/**
+	 * Enqueue the builder template's classic post CSS (post-{id}.css) in the head.
+	 *
+	 * Elementor documents have no enqueue_styles() method, so the CSS was only
+	 * enqueued while the body rendered (Frontend::get_builder_content()) and printed
+	 * as a late footer style, after the content it styles. This mirrors that call:
+	 * autosaves use Post_Preview, other documents Post, and the same filter runs.
+	 * Elementor marks the handle as printed, so its later body enqueue is a no-op.
+	 *
+	 * @param object $document Elementor document of the builder template.
+	 *
+	 * @return void
+	 */
+	private function enqueue_template_post_css( $document ) {
+		$is_autosave = method_exists( $document, 'is_autosave' ) && $document->is_autosave();
+		$css_class   = $is_autosave ? '\Elementor\Core\Files\CSS\Post_Preview' : '\Elementor\Core\Files\CSS\Post';
+
+		if ( ! class_exists( $css_class ) || ! method_exists( $css_class, 'create' ) ) {
+			return;
+		}
+
+		$post_id = $is_autosave ? $document->get_post()->ID : $this->builder_page_id;
+
+		/**
+		 * Elementor's own filter, applied before its builder content CSS is enqueued.
+		 *
+		 * @param object $css_file Post or Post_Preview CSS file.
+		 */
+		$css_file = apply_filters( 'elementor/frontend/builder_content/before_enqueue_css_file', $css_class::create( $post_id ) );
+
+		if ( is_object( $css_file ) && method_exists( $css_file, 'enqueue' ) ) {
+			$css_file->enqueue();
+		}
 	}
 
 	/**

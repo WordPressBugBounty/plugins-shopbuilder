@@ -333,10 +333,13 @@ abstract class ElementorWidgetBase extends Widget_Base {
 	/**
 	 * Elementor Edit preview.
 	 *
+	 * A public template URL only counts as builder mode for a user allowed to
+	 * edit the template, so editor-only behaviour never reaches visitors.
+	 *
 	 * @return mixed
 	 */
 	public function is_builder_mode() {
-		 return BuilderFns::is_builder_preview() || $this->is_edit_mode();
+		 return BuilderFns::is_authorized_builder_preview() || $this->is_edit_mode();
 	}
 
 	/**

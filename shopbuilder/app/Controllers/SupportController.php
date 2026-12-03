@@ -70,6 +70,10 @@ class SupportController {
 	 * @return void
 	 */
 	public function themes_support() {
+		if ( ! class_exists( 'WooCommerce', false ) ) {
+			return;
+		}
+
 		$themeClass = ucwords( str_replace( [ '_', '-', ' ' ], '', rtsb()->current_theme ) );
 
 		$supportClass = apply_filters(

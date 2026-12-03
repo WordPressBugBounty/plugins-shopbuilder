@@ -66,7 +66,7 @@ class ProductCategories extends ElementorWidgetBase {
 			'rtsb/elements/elementor/cat_layout_tab',
 			array_merge(
 				Controls\LayoutFields::category_layout( $this ),
-				// TODO:: Need to implement ( get query object ) in category query for single product page.
+				// Note: the category query does not use the queried object on the single product page yet.
 				Controls\LayoutFields::cat_query( $this ),
 			)
 		);
@@ -118,6 +118,9 @@ class ProductCategories extends ElementorWidgetBase {
 				Controls\StyleFields::product_badges( $this )
 			)
 		);
+
+		// Product card hover effect does not apply to category cards.
+		unset( $sections['card_hover_note'], $sections['card_hover_effect'], $sections['card_hover_lift'] );
 
 		$this->control_fields = array_merge( $this->control_fields, $sections );
 

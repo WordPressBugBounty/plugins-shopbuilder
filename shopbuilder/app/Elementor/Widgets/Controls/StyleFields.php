@@ -136,6 +136,7 @@ class StyleFields {
 			'selectors' => [
 				$obj->selectors['columns']['grid_alignment']['text_align']      => 'text-align: {{VALUE}};',
 				$obj->selectors['columns']['grid_alignment']['justify_content'] => 'justify-content: {{VALUE}};',
+				$obj->selectors['columns']['grid_alignment']['action_buttons']  => '--rtsb-action-btn-justify: {{VALUE}};',
 			],
 		];
 
@@ -187,6 +188,42 @@ class StyleFields {
 
 		$fields['advanced_hover_color_tab_end'] = $obj->end_tab();
 		$fields['advanced_color_tabs_end']      = $obj->end_tab_group();
+
+		// Product card hover effect. The effect only emits a container class
+		// (RenderHelpers::prepare_container_classes()); the amount is a CSS
+		// variable so each breakpoint can carry its own value.
+		$fields['card_hover_note'] = $obj->el_heading( esc_html__( 'Hover Effect', 'shopbuilder' ), 'before' );
+
+		$fields['card_hover_effect'] = [
+			'type'        => 'select',
+			'label'       => esc_html__( 'Effect', 'shopbuilder' ),
+			'description' => esc_html__( 'Please select the product card hover effect. Applies on devices that support hover only.', 'shopbuilder' ),
+			'options'     => [
+				''     => esc_html__( 'None', 'shopbuilder' ),
+				'lift' => esc_html__( 'Lift', 'shopbuilder' ),
+			],
+			'default'     => '',
+		];
+
+		$fields['card_hover_lift'] = [
+			'type'       => 'slider',
+			'mode'       => 'responsive',
+			'label'      => esc_html__( 'Lift (px)', 'shopbuilder' ),
+			'size_units' => [ 'px' ],
+			'range'      => [
+				'px' => [
+					'min'  => 0,
+					'max'  => 100,
+					'step' => 1,
+				],
+			],
+			'default'    => [
+				'unit' => 'px',
+				'size' => 20,
+			],
+			'selectors'  => [ $css_selectors['card_hover_lift'] => '--rtsb-card-lift: {{SIZE}}{{UNIT}};' ],
+			'condition'  => [ 'card_hover_effect' => 'lift' ],
+		];
 
 		$fields['wrapper_note'] = $obj->el_heading( esc_html__( 'Border', 'shopbuilder' ), 'before' );
 
@@ -293,7 +330,9 @@ class StyleFields {
 			'type'       => 'dimensions',
 			'label'      => esc_html__( 'Element Padding', 'shopbuilder' ),
 			'size_units' => [ 'px', '%', 'em' ],
-			'selectors'  => [ $css_selectors['element_padding'] => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}} !important;' ],
+			// The variable lets layouts with their own per-item padding (Special Layout 1 small
+			// items) fall back to this value instead of losing it.
+			'selectors'  => [ $css_selectors['element_padding'] => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}} !important; --rtsb-element-padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 		];
 
 		$fields['content_padding'] = [
@@ -560,6 +599,197 @@ class StyleFields {
 		$fields = Fns::insert_controls( 'product_price_border_note', $fields, $extra_controls );
 
 		return apply_filters( 'rtsb/elements/elementor/price_style_control', $fields, $obj );
+	}
+
+	/**
+	 * Discount Notice Section (Volume Discount and BOGO / Buy X Get Y notices).
+	 *
+	 * @param object $obj Reference object.
+	 *
+	 * @return array
+	 */
+	public static function discount_notice( $obj ): array {
+		if ( ! rtsb()->has_pro() ) {
+			return [];
+		}
+
+		$selector = '{{WRAPPER}} .rtsb-bulk-availability-notice.rtsb-product-showcase, {{WRAPPER}} .rtsb-bogo-bxgy-availability-notice.rtsb-product-showcase';
+
+		$fields['discount_notice_section'] = $obj->start_section(
+			esc_html__( 'Discount Notice', 'shopbuilder' ),
+			self::$tab,
+			[],
+			[ 'show_discount_notice' => 'yes' ]
+		);
+
+		// The note text itself (the wrapper above keeps `line-height: 0`).
+		$text_selector = '{{WRAPPER}} .rtsb-product-showcase .rtsb-bulk-discount-note, {{WRAPPER}} .rtsb-product-showcase .rtsb-bxgy-bogo-discount-note';
+
+		$fields['discount_notice_typography'] = [
+			'mode'     => 'group',
+			'type'     => 'typography',
+			'label'    => esc_html__( 'Typography', 'shopbuilder' ),
+			'selector' => $text_selector,
+		];
+
+		$fields['discount_notice_color'] = [
+			'type'        => 'color',
+			'label'       => esc_html__( 'Text Color', 'shopbuilder' ),
+			'description' => esc_html__( 'Overrides the module setting.', 'shopbuilder' ),
+			'selectors'   => [
+				$text_selector => 'color: {{VALUE}};',
+			],
+		];
+
+		$fields['discount_notice_margin'] = [
+			'mode'        => 'responsive',
+			'type'        => 'dimensions',
+			'label'       => esc_html__( 'Margin', 'shopbuilder' ),
+			'description' => esc_html__( 'Margin of the Volume Discount and Buy X Get Y / BOGO notices. Overrides the module setting.', 'shopbuilder' ),
+			'size_units'  => [ 'px', '%', 'em' ],
+			'selectors'   => [
+				$selector => 'margin: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+			],
+		];
+
+		$fields['discount_notice_padding'] = [
+			'mode'       => 'responsive',
+			'type'       => 'dimensions',
+			'label'      => esc_html__( 'Padding', 'shopbuilder' ),
+			'size_units' => [ 'px', '%', 'em' ],
+			'selectors'  => [
+				$selector => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+			],
+		];
+
+		$fields += self::discount_notice_badge_fields( $selector, $text_selector );
+
+		$fields['discount_notice_section_end'] = $obj->end_section();
+
+		return $fields;
+	}
+
+	/**
+	 * Discount notice as a badge: on the product image, with a background, a tag
+	 * icon and no info icon. Opt-in and CSS only (the notices are printed by Pro
+	 * module hooks), so nothing changes until a value is set.
+	 *
+	 * @param string $selector      Notice wrapper selectors.
+	 * @param string $text_selector Notice text selectors.
+	 *
+	 * @return array
+	 */
+	private static function discount_notice_badge_fields( $selector, $text_selector ): array {
+		$on_image  = [ 'discount_notice_on_image' => 'yes' ];
+		$info_icon = '{{WRAPPER}} .rtsb-product-showcase :is(.rtsb-bxgy-bogo-discount-info-icon, .rtsb-bulk-discount-info-icon)';
+		$tag_icon  = self::append_to_selectors( $text_selector, '::before' );
+		$tag_svg   = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z'/%3E%3Ccircle cx='8' cy='8' r='1.5'/%3E%3C/svg%3E\")";
+
+		return [
+			'discount_notice_badge_heading' => [
+				'type'            => 'html',
+				'raw'             => sprintf(
+					'<h3 class="rtsb-elementor-group-heading">%s</h3>',
+					esc_html__( 'Badge Style', 'shopbuilder' )
+				),
+				'content_classes' => 'elementor-panel-heading-title',
+				'separator'       => 'before',
+			],
+			'discount_notice_on_image'      => [
+				'type'        => 'switch',
+				'label'       => esc_html__( 'Show on Image', 'shopbuilder' ),
+				'description' => esc_html__( 'Places the notice over the top of the product image (grid and slider cards).', 'shopbuilder' ),
+				'selectors'   => [
+					'{{WRAPPER}} .rtsb-grid-item' => 'position: relative;',
+					$selector                     => 'position: absolute; z-index: 3; top: 12px; left: 12px; max-width: calc(100% - 24px); margin: 0;',
+				],
+			],
+			'discount_notice_top'           => [
+				'mode'       => 'responsive',
+				'type'       => 'slider',
+				'label'      => esc_html__( 'Top Offset (px)', 'shopbuilder' ),
+				'size_units' => [ 'px' ],
+				'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 200,
+					],
+				],
+				'condition'  => $on_image,
+				'selectors'  => [
+					$selector => 'top: {{SIZE}}{{UNIT}};',
+				],
+			],
+			'discount_notice_left'          => [
+				'mode'       => 'responsive',
+				'type'       => 'slider',
+				'label'      => esc_html__( 'Left Offset (px)', 'shopbuilder' ),
+				'size_units' => [ 'px' ],
+				'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 200,
+					],
+				],
+				'condition'  => $on_image,
+				'selectors'  => [
+					$selector => 'left: {{SIZE}}{{UNIT}};',
+				],
+			],
+			'discount_notice_bg_color'      => [
+				'type'      => 'color',
+				'label'     => esc_html__( 'Background Color', 'shopbuilder' ),
+				'selectors' => [
+					$selector => 'background-color: {{VALUE}};',
+				],
+			],
+			'discount_notice_radius'        => [
+				'type'       => 'slider',
+				'label'      => esc_html__( 'Border Radius (px)', 'shopbuilder' ),
+				'size_units' => [ 'px' ],
+				'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 100,
+					],
+				],
+				'selectors'  => [
+					$selector => 'border-radius: {{SIZE}}{{UNIT}};',
+				],
+			],
+			'discount_notice_shadow'        => [
+				'mode'     => 'group',
+				'type'     => 'box-shadow',
+				'label'    => esc_html__( 'Shadow', 'shopbuilder' ),
+				'selector' => $selector,
+			],
+			'discount_notice_tag_icon'      => [
+				'type'      => 'switch',
+				'label'     => esc_html__( 'Tag Icon', 'shopbuilder' ),
+				'selectors' => [
+					$text_selector => 'display: inline-flex; align-items: center; gap: 6px;',
+					$tag_icon      => 'content: ""; flex: 0 0 auto; width: 14px; height: 14px; background-color: var(--rtsb-discount-notice-icon, currentColor); -webkit-mask: ' . $tag_svg . ' center / contain no-repeat; mask: ' . $tag_svg . ' center / contain no-repeat;',
+				],
+			],
+			'discount_notice_icon_color'    => [
+				'type'      => 'color',
+				'label'     => esc_html__( 'Tag Icon Color', 'shopbuilder' ),
+				'condition' => [
+					'discount_notice_tag_icon' => 'yes',
+				],
+				'selectors' => [
+					$selector => '--rtsb-discount-notice-icon: {{VALUE}};',
+				],
+			],
+			'discount_notice_hide_info'     => [
+				'type'        => 'switch',
+				'label'       => esc_html__( 'Hide Info Icon', 'shopbuilder' ),
+				'description' => esc_html__( 'Hides the (i) icon that opens the offer details.', 'shopbuilder' ),
+				'selectors'   => [
+					$info_icon => 'display: none;',
+				],
+			],
+		];
 	}
 
 	/**
@@ -1302,6 +1532,137 @@ class StyleFields {
 	}
 
 	/**
+	 * Variation Swatches Style Section
+	 *
+	 * Swatch wrapper spacing, plus the attribute label (e.g. "COLOR") printed
+	 * before each showcase swatch row. The label is only rendered by the
+	 * built-in showcase template, so its controls are skipped when the external
+	 * swatches plugin is active.
+	 *
+	 * @param object $obj Reference object.
+	 *
+	 * @return array
+	 */
+	public static function variation_swatches_style( $obj ): array {
+		if ( ! function_exists( 'rtwpvsp' ) && ! rtsb()->has_pro() ) {
+			return [];
+		}
+
+		$fields['variation_swatches_style_section'] = $obj->start_section(
+			esc_html__( 'Variation Swatches', 'shopbuilder' ),
+			self::$tab,
+			[],
+			[ 'show_swatches' => [ 'yes' ] ]
+		);
+
+		$fields['swatch_margin'] = [
+			'mode'       => 'responsive',
+			'type'       => 'dimensions',
+			'label'      => esc_html__( 'Margin', 'shopbuilder' ),
+			'size_units' => [ 'px', '%', 'em' ],
+			'selectors'  => [ '{{WRAPPER}} .rtsb-swatches' => 'margin: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}} !important;' ],
+		];
+
+		$fields['swatch_padding'] = [
+			'mode'       => 'responsive',
+			'type'       => 'dimensions',
+			'label'      => esc_html__( 'Padding', 'shopbuilder' ),
+			'size_units' => [ 'px', '%', 'em' ],
+			'selectors'  => [ '{{WRAPPER}} .rtsb-swatches' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}} !important;' ],
+		];
+
+		if ( ! rtsb()->has_pro() || function_exists( 'rtwpvsp' ) ) {
+			$fields['variation_swatches_style_section_end'] = $obj->end_section();
+
+			return $fields;
+		}
+
+		$label_condition = [ 'show_vs_attr_label' => [ 'yes' ] ];
+
+		$fields['vs_attr_label_note'] = $obj->el_heading( esc_html__( 'Attribute Label', 'shopbuilder' ), 'before', [], $label_condition );
+
+		$fields['vs_attr_label_typography'] = [
+			'mode'      => 'group',
+			'type'      => 'typography',
+			'label'     => esc_html__( 'Typography', 'shopbuilder' ),
+			'selector'  => '{{WRAPPER}} .rtsb-product-loop-variation .rtsb-vs-attr-label',
+			'condition' => $label_condition,
+		];
+
+		$fields['vs_attr_label_color'] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Color', 'shopbuilder' ),
+			'selectors' => [ '{{WRAPPER}} .rtsb-product-loop-variation .rtsb-vs-attr-label' => 'color: {{VALUE}};' ],
+			'condition' => $label_condition,
+		];
+
+		$fields['vs_attr_label_width'] = [
+			'mode'        => 'responsive',
+			'type'        => 'slider',
+			'label'       => esc_html__( 'Label Width', 'shopbuilder' ),
+			'description' => esc_html__( 'Give labels a fixed width so the swatches line up across attributes.', 'shopbuilder' ),
+			'size_units'  => [ 'px' ],
+			'range'       => [
+				'px' => [
+					'min' => 0,
+					'max' => 300,
+				],
+			],
+			'selectors'   => [ '{{WRAPPER}} .rtsb-product-loop-variation .rtsb-vs-attr-label' => 'width: {{SIZE}}{{UNIT}};' ],
+			'condition'   => $label_condition,
+		];
+
+		$fields['vs_attr_label_spacing'] = [
+			'mode'       => 'responsive',
+			'type'       => 'slider',
+			'label'      => esc_html__( 'Label Spacing', 'shopbuilder' ),
+			'size_units' => [ 'px' ],
+			'range'      => [
+				'px' => [
+					'min' => 0,
+					'max' => 100,
+				],
+			],
+			'selectors'  => [ '{{WRAPPER}} .rtsb-product-loop-variation' => '--rtsb-vs-label-gap: {{SIZE}}{{UNIT}};' ],
+			'condition'  => $label_condition,
+		];
+
+		// Sets two variables: one for fixed-size swatches (color/image) and one
+		// for text swatches (button/radio), which "Top" aligns by text baseline
+		// so the label stays level with the first row at any button height.
+		$fields['vs_attr_label_v_align'] = [
+			'mode'                 => 'responsive',
+			'type'                 => 'choose',
+			'label'                => esc_html__( 'Label Vertical Align', 'shopbuilder' ),
+			'options'              => [
+				'top'    => [
+					'title' => esc_html__( 'Top (First Row)', 'shopbuilder' ),
+					'icon'  => 'eicon-v-align-top',
+				],
+				'middle' => [
+					'title' => esc_html__( 'Middle', 'shopbuilder' ),
+					'icon'  => 'eicon-v-align-middle',
+				],
+				'bottom' => [
+					'title' => esc_html__( 'Bottom', 'shopbuilder' ),
+					'icon'  => 'eicon-v-align-bottom',
+				],
+			],
+			'selectors_dictionary' => [
+				'top'    => '--rtsb-vs-label-align: flex-start; --rtsb-vs-label-align-text: baseline;',
+				'middle' => '--rtsb-vs-label-align: center; --rtsb-vs-label-align-text: center;',
+				'bottom' => '--rtsb-vs-label-align: flex-end; --rtsb-vs-label-align-text: flex-end;',
+			],
+			'selectors'            => [ '{{WRAPPER}} .rtsb-product-loop-variation' => '{{VALUE}}' ],
+			'condition'            => $label_condition,
+		];
+
+		$fields['variation_swatches_style_section_end'] = $obj->end_section();
+
+		return $fields;
+	}
+
+	/**
 	 * Pagination Section
 	 *
 	 * @param object $obj Reference object.
@@ -1317,6 +1678,7 @@ class StyleFields {
 			'alignment'           => [ $css_selectors['alignment'] => 'justify-content: {{VALUE}};' ],
 			'width'               => [ $css_selectors['width'] => 'width: {{SIZE}}{{UNIT}};' ],
 			'height'              => [ $css_selectors['height'] => 'height: {{SIZE}}{{UNIT}};' ],
+			'icon_size'           => ! empty( $css_selectors['icon_size'] ) ? [ $css_selectors['icon_size'] => 'font-size: {{SIZE}}{{UNIT}};' ] : [],
 			'color'               => [ $css_selectors['color'] => 'color: {{VALUE}};' ],
 			'bg_color'            => [ $css_selectors['bg_color'] => 'background-color: {{VALUE}};' ],
 			'active_color'        => [ $css_selectors['active_color'] => 'color: {{VALUE}};' ],
@@ -1392,6 +1754,26 @@ class StyleFields {
 			],
 			'selectors'  => $selectors['height'],
 		];
+
+		if ( ! empty( $selectors['icon_size'] ) ) {
+			$extra_controls['pagination_buttons_icon_size'] = [
+				'type'        => 'slider',
+				'mode'        => 'responsive',
+				'label'       => esc_html__( 'Arrow Icon Size', 'shopbuilder' ),
+				'description' => esc_html__( 'Font size of the First / Previous / Next / Last arrow buttons.', 'shopbuilder' ),
+				'size_units'  => [ 'px', 'em' ],
+				'range'       => [
+					'px' => [
+						'min' => 0,
+						'max' => 100,
+					],
+				],
+				'selectors'   => $selectors['icon_size'],
+				'condition'   => [
+					'pagination_type!' => [ 'load_more', 'load_on_scroll' ],
+				],
+			];
+		}
 
 		$fields = Fns::insert_controls( 'pagination_buttons_color_note', $fields, $extra_controls );
 
@@ -1484,7 +1866,7 @@ class StyleFields {
 				$css_selectors['icon_size']['font_size'] => 'font-size: {{SIZE}}{{UNIT}};',
 				$css_selectors['icon_size']['width']     => 'height: {{SIZE}}{{UNIT}};',
 			],
-			'cart_width'         => [ $css_selectors['cart_width'] => 'width: {{SIZE}}{{UNIT}} !important;' ],
+			'cart_width'         => [ $css_selectors['cart_width'] => 'min-width: {{SIZE}}{{UNIT}} !important;' ],
 			'cart_height'        => [ $css_selectors['cart_height'] => 'height: {{SIZE}}{{UNIT}} !important;' ],
 			'color'              => [ self::scope_selectors_to_label( $css_selectors['color'] ) => 'color: {{VALUE}};' ],
 			'bg_color'           => [ $css_selectors['bg_color'] => 'background-color: {{VALUE}};' ],
@@ -1573,6 +1955,21 @@ class StyleFields {
 				],
 			],
 			'selectors'  => $selectors['cart_width'],
+			// Presets 3 and 6 render a full-width action bar where a `min-width` has
+			// nothing to act on; the Margin control insets the button instead. An OR
+			// group so Pro can re-allow layouts that ignore the preset. Widgets without
+			// the preset picker must unset this (Elementor hides controls whose
+			// condition key is missing).
+			'conditions' => [
+				'relation' => 'or',
+				'terms'    => [
+					[
+						'name'     => 'action_btn_preset',
+						'operator' => '!in',
+						'value'    => [ 'preset3', 'preset6' ],
+					],
+				],
+			],
 		];
 
 		$extra_controls['cart_height'] = [
@@ -1616,8 +2013,125 @@ class StyleFields {
 		];
 
 		$fields = Fns::insert_controls( 'add_to_cart_button_border_hover_color', $fields, $extra_controls, true );
+		$fields = Fns::insert_controls( 'add_to_cart_button_radius', $fields, self::variable_cart_button_fields( $css_selectors ), true );
 
 		return apply_filters( 'rtsb/elements/elementor/add_to_cart_style_control', $fields, $obj );
+	}
+
+	/**
+	 * Variable product button: its own colors (e.g. an outline "Select options" next
+	 * to filled "Add to cart" buttons) and an optional arrow after the text.
+	 *
+	 * The selectors are the button's own selectors with `.variable-product` added,
+	 * so they are one class heavier in every layout. No defaults: nothing changes
+	 * until a value is set.
+	 *
+	 * @param array $css_selectors Add to Cart button selectors.
+	 *
+	 * @return array
+	 */
+	private static function variable_cart_button_fields( $css_selectors ): array {
+		$text       = self::variable_product_selectors( self::scope_selectors_to_label( $css_selectors['color'] ) );
+		$text_hover = self::variable_product_selectors( self::scope_selectors_to_label( $css_selectors['hover_color'] ) );
+		$button     = self::variable_product_selectors( $css_selectors['bg_color'] );
+		$hover      = self::variable_product_selectors( $css_selectors['hover_bg_color'] );
+		$border     = self::variable_product_selectors( $css_selectors['border'] );
+		$border_h   = self::variable_product_selectors( $css_selectors['border_hover_color'] );
+		$icon       = self::variable_product_selectors( $css_selectors['icon_color'] );
+		$arrow      = self::append_to_selectors( $text, '::after' );
+		$arrow_svg  = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E\")";
+
+		return [
+			'variable_cart_heading'            => [
+				'type'            => 'html',
+				'raw'             => sprintf(
+					'<h3 class="rtsb-elementor-group-heading">%s</h3>',
+					esc_html__( 'Variable Product Button', 'shopbuilder' )
+				),
+				'content_classes' => 'elementor-panel-heading-title',
+				'separator'       => 'before',
+			],
+			'variable_cart_color'              => [
+				'type'      => 'color',
+				'label'     => esc_html__( 'Text Color', 'shopbuilder' ),
+				'selectors' => [
+					$text => 'color: {{VALUE}};',
+				],
+			],
+			'variable_cart_bg_color'           => [
+				'type'      => 'color',
+				'label'     => esc_html__( 'Background Color', 'shopbuilder' ),
+				'selectors' => [
+					$button => 'background-color: {{VALUE}};',
+				],
+			],
+			'variable_cart_border_color'       => [
+				'type'      => 'color',
+				'label'     => esc_html__( 'Border Color', 'shopbuilder' ),
+				'selectors' => [
+					$border => 'border-color: {{VALUE}};',
+				],
+			],
+			'variable_cart_hover_color'        => [
+				'type'      => 'color',
+				'label'     => esc_html__( 'Hover Text Color', 'shopbuilder' ),
+				'selectors' => [
+					$text_hover => 'color: {{VALUE}};',
+				],
+			],
+			'variable_cart_hover_bg_color'     => [
+				'type'      => 'color',
+				'label'     => esc_html__( 'Hover Background Color', 'shopbuilder' ),
+				'selectors' => [
+					$hover => 'background-color: {{VALUE}};',
+				],
+			],
+			'variable_cart_hover_border_color' => [
+				'type'      => 'color',
+				'label'     => esc_html__( 'Hover Border Color', 'shopbuilder' ),
+				'selectors' => [
+					$border_h => 'border-color: {{VALUE}};',
+				],
+			],
+			'variable_cart_arrow'              => [
+				'type'        => 'switch',
+				'label'       => esc_html__( 'Arrow After Text', 'shopbuilder' ),
+				'description' => esc_html__( 'Replaces the cart icon with an arrow after the text.', 'shopbuilder' ),
+				'selectors'   => [
+					$icon  => 'display: none;',
+					$arrow => 'content: ""; display: inline-block; width: 1em; height: 1em; margin-inline-start: 0.5em; vertical-align: -0.15em; background-color: currentColor; -webkit-mask: ' . $arrow_svg . ' center / contain no-repeat; mask: ' . $arrow_svg . ' center / contain no-repeat;',
+				],
+			],
+		];
+	}
+
+	/**
+	 * Adds `.variable-product` to the add to cart button in each selector of a list.
+	 *
+	 * @param string $selector_list Comma-separated selectors.
+	 *
+	 * @return string
+	 */
+	private static function variable_product_selectors( $selector_list ): string {
+		return (string) preg_replace( '/\.rtsb-action-btn(?![\w-])/', '.rtsb-action-btn.variable-product', (string) $selector_list );
+	}
+
+	/**
+	 * Appends a suffix (e.g. a pseudo-element) to each selector of a list.
+	 *
+	 * @param string $selector_list Comma-separated selectors.
+	 * @param string $suffix        Suffix to add.
+	 *
+	 * @return string
+	 */
+	private static function append_to_selectors( $selector_list, $suffix ): string {
+		$selectors = array_filter( array_map( 'trim', explode( ',', (string) $selector_list ) ) );
+
+		foreach ( $selectors as $index => $selector ) {
+			$selectors[ $index ] = $selector . $suffix;
+		}
+
+		return implode( ', ', $selectors );
 	}
 
 	/**
@@ -1642,6 +2156,24 @@ class StyleFields {
 			'style'
 		);
 
+		$fields['action_btn_gap'] = [
+			'type'        => 'slider',
+			'mode'        => 'responsive',
+			'label'       => esc_html__( 'Action Buttons Gap / Spacing (px)', 'shopbuilder' ),
+			'size_units'  => [ 'px' ],
+			'range'       => [
+				'px' => [
+					'min'  => 0,
+					'max'  => 100,
+					'step' => 1,
+				],
+			],
+			'description' => esc_html__( 'Please select the action buttons gap in px.', 'shopbuilder' ),
+			'selectors'   => [
+				$css_selectors['action_btn_gap'] => 'gap: {{SIZE}}{{UNIT}} !important;',
+			],
+		];
+
 		$fields['action_buttons_icon_gap'] = [
 			'type'        => 'slider',
 			'mode'        => 'responsive',
@@ -1660,6 +2192,203 @@ class StyleFields {
 			],
 			'selectors'   => [
 				$css_selectors['icon_gap'] => 'gap: {{SIZE}}{{UNIT}} !important;',
+			],
+		];
+
+		$fields['action_buttons_border_radius'] = [
+			'type'        => 'dimensions',
+			'mode'        => 'responsive',
+			'label'       => esc_html__( 'Border Radius', 'shopbuilder' ),
+			'description' => esc_html__( 'Corner radius for every action button. Presets and layouts ship their own shapes - preset 5 is circular, for instance - so setting this gives all the buttons one consistent shape. Left empty, each preset keeps its own.', 'shopbuilder' ),
+			'size_units'  => [ 'px', '%', 'em' ],
+			// `!important` for the same reason the Icon/Text Spacing control above
+			// carries it: preset 3 and preset 6 set their bottom-bar radius with
+			// `!important` of their own, so without it the control would silently
+			// do nothing on those two presets.
+			'selectors'   => [
+				$css_selectors['border_radius'] => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}} !important;',
+			],
+		];
+
+		$fields['action_buttons_hover_panel_padding'] = [
+			'type'               => 'dimensions',
+			'mode'               => 'responsive',
+			'label'              => esc_html__( 'Hover Panel Padding', 'shopbuilder' ),
+			'description'        => esc_html__( 'Left and right padding of the hover panel that holds the cart and action buttons below the card.', 'shopbuilder' ),
+			'size_units'         => [ 'px', '%', 'em' ],
+			'allowed_dimensions' => 'horizontal',
+			'selectors'          => [
+				$css_selectors['hover_panel_padding'] => 'padding-left: {{LEFT}}{{UNIT}}; padding-right: {{RIGHT}}{{UNIT}};',
+			],
+			'condition'          => [
+				'layout' => [ 'grid-layout3', 'slider-layout3' ],
+			],
+		];
+
+		// Layout 7 bottom bar. No defaults: left empty, nothing is printed and the
+		// layout's own 10px inset applies, so existing designs are untouched.
+		$fields['action_buttons_bottom_bar_side_offset'] = [
+			'type'        => 'slider',
+			'mode'        => 'responsive',
+			'label'       => esc_html__( 'Bottom Bar Side Offset', 'shopbuilder' ),
+			'description' => esc_html__( 'Left and right space between the image edge and the bottom action buttons bar. Set 0 to stretch it edge to edge.', 'shopbuilder' ),
+			'size_units'  => [ 'px' ],
+			'range'       => [
+				'px' => [
+					'min' => 0,
+					'max' => 100,
+				],
+			],
+			'selectors'   => [
+				$css_selectors['bottom_bar'] => 'width: calc(100% - ({{SIZE}}{{UNIT}} * 2));',
+			],
+			'condition'   => [
+				'layout' => [ 'grid-layout7', 'slider-layout7' ],
+			],
+		];
+
+		$fields['action_buttons_bottom_bar_bottom_offset'] = [
+			'type'        => 'slider',
+			'mode'        => 'responsive',
+			'label'       => esc_html__( 'Bottom Bar Bottom Offset', 'shopbuilder' ),
+			'description' => esc_html__( 'Space between the image bottom edge and the bottom action buttons bar.', 'shopbuilder' ),
+			'size_units'  => [ 'px' ],
+			'range'       => [
+				'px' => [
+					'min' => 0,
+					'max' => 100,
+				],
+			],
+			'selectors'   => [
+				$css_selectors['bottom_bar'] => 'bottom: {{SIZE}}{{UNIT}};',
+			],
+			'condition'   => [
+				'layout' => [ 'grid-layout7', 'slider-layout7' ],
+			],
+		];
+
+		// Grid Layout 5 / Special Layout 1: the buttons over the image read as one panel.
+		// The colour paints the shrink-wrapped list and clears the buttons' own
+		// default background (per-button Background Color still wins); the radius
+		// clips the list.
+		$fields['action_buttons_panel_bg'] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Panel Background', 'shopbuilder' ),
+			'selectors' => [
+				$css_selectors['image_panel_list'] => 'background-color: {{VALUE}}; --rtsb-action-panel-bg: transparent;',
+			],
+			'condition' => [
+				'layout' => [ 'grid-layout5', 'grid-layout9' ],
+			],
+		];
+
+		$fields['action_buttons_panel_radius'] = [
+			'type'       => 'dimensions',
+			'mode'       => 'responsive',
+			'label'      => esc_html__( 'Panel Border Radius', 'shopbuilder' ),
+			'size_units' => [ 'px', '%', 'em' ],
+			'selectors'  => [
+				$css_selectors['image_panel_list'] => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}}; overflow: hidden;',
+			],
+			'condition'  => [
+				'layout' => [ 'grid-layout5', 'grid-layout9' ],
+			],
+		];
+
+		$fields['action_buttons_panel_padding'] = [
+			'type'       => 'dimensions',
+			'mode'       => 'responsive',
+			'label'      => esc_html__( 'Panel Padding', 'shopbuilder' ),
+			'size_units' => [ 'px', '%', 'em' ],
+			'selectors'  => [
+				$css_selectors['image_panel_list'] => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+			],
+			'condition'  => [
+				'layout' => [ 'grid-layout5', 'grid-layout9' ],
+			],
+		];
+
+		// Gap between the panel and the image's bottom-right corner.
+		$panel_offsets = [
+			'x' => esc_html__( 'Panel Right Offset', 'shopbuilder' ),
+			'y' => esc_html__( 'Panel Bottom Offset', 'shopbuilder' ),
+		];
+
+		foreach ( $panel_offsets as $axis => $label ) {
+			$fields[ 'action_buttons_panel_offset_' . $axis ] = [
+				'type'       => 'slider',
+				'mode'       => 'responsive',
+				'label'      => $label,
+				'size_units' => [ 'px' ],
+				'range'      => [
+					'px' => [
+						'min'  => 0,
+						'max'  => 100,
+						'step' => 1,
+					],
+				],
+				'selectors'  => [
+					$css_selectors['image_panel'] => '--rtsb-action-panel-' . $axis . ': {{SIZE}}{{UNIT}};',
+				],
+				'condition'  => [
+					'layout' => [ 'grid-layout5', 'grid-layout9' ],
+				],
+			];
+		}
+
+		// Divider line between the panel buttons (variables read by the layout).
+		$fields['action_buttons_divider_color'] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Divider Color', 'shopbuilder' ),
+			'selectors' => [
+				$css_selectors['image_panel'] => '--rtsb-action-divider-color: {{VALUE}};',
+			],
+			'condition' => [
+				'layout' => [ 'grid-layout5', 'grid-layout9' ],
+			],
+		];
+
+		$fields['action_buttons_divider_width'] = [
+			'type'       => 'slider',
+			'mode'       => 'responsive',
+			'label'      => esc_html__( 'Divider Width', 'shopbuilder' ),
+			'size_units' => [ 'px' ],
+			'range'      => [
+				'px' => [
+					'min'  => 0,
+					'max'  => 10,
+					'step' => 1,
+				],
+			],
+			'selectors'  => [
+				$css_selectors['image_panel'] => '--rtsb-action-divider-width: {{SIZE}}{{UNIT}};',
+			],
+			'condition'  => [
+				'layout' => [ 'grid-layout5', 'grid-layout9' ],
+			],
+		];
+
+		$fields['action_buttons_divider_height'] = [
+			'type'       => 'slider',
+			'mode'       => 'responsive',
+			'label'      => esc_html__( 'Divider Height', 'shopbuilder' ),
+			'size_units' => [ 'px', '%' ],
+			'range'      => [
+				'px' => [
+					'min'  => 0,
+					'max'  => 100,
+					'step' => 1,
+				],
+				'%'  => [
+					'min' => 0,
+					'max' => 100,
+				],
+			],
+			'selectors'  => [
+				$css_selectors['image_panel'] => '--rtsb-action-divider-height: {{SIZE}}{{UNIT}};',
+			],
+			'condition'  => [
+				'layout' => [ 'grid-layout5', 'grid-layout9' ],
 			],
 		];
 
@@ -1770,6 +2499,7 @@ class StyleFields {
 		];
 
 		$fields = Fns::insert_controls( 'compare_button_border_hover_color', $fields, $extra_controls, true );
+		$fields = Fns::insert_controls( 'compare_button_hover_color_tab_end', $fields, self::action_btn_active_controls( 'compare_button', $obj, $css_selectors ), true );
 
 		return apply_filters( 'rtsb/elements/elementor/compare_style_control', $fields, $obj );
 	}
@@ -1850,6 +2580,7 @@ class StyleFields {
 		];
 
 		$fields = Fns::insert_controls( 'wishlist_button_border_hover_color', $fields, $extra_controls, true );
+		$fields = Fns::insert_controls( 'wishlist_button_hover_color_tab_end', $fields, self::action_btn_active_controls( 'wishlist_button', $obj, $css_selectors ), true );
 
 		return apply_filters( 'rtsb/elements/elementor/wishlist_style_control', $fields, $obj );
 	}
@@ -2734,6 +3465,53 @@ class StyleFields {
 			'padding'    => [ $selectors['padding'] => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 			'margin'     => [ $selectors['margin'] => 'margin: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 		];
+	}
+
+	/**
+	 * Active (added) state color tab for toggle action buttons.
+	 *
+	 * Inserted after the Hover tab of a `general_elementor_style()` color tab group.
+	 *
+	 * @param string $prefix        Control ID prefix (without trailing underscore).
+	 * @param object $obj           Reference object.
+	 * @param array  $css_selectors Raw selector array (needs active_* keys).
+	 *
+	 * @return array
+	 */
+	private static function action_btn_active_controls( $prefix, $obj, $css_selectors ): array {
+		if ( empty( $css_selectors['active_color'] ) ) {
+			return [];
+		}
+
+		$fields = [];
+
+		$fields[ $prefix . '_active_color_tab' ] = $obj->start_tab( esc_html__( 'Active', 'shopbuilder' ) );
+
+		$fields[ $prefix . '_active_color' ] = [
+			'type'        => 'color',
+			'label'       => esc_html__( 'Active Color', 'shopbuilder' ),
+			'description' => esc_html__( 'Applies when the product is already added.', 'shopbuilder' ),
+			'selectors'   => [ $css_selectors['active_color'] => 'color: {{VALUE}};' ],
+			'separator'   => 'default',
+		];
+
+		$fields[ $prefix . '_active_bg_color' ] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Active Background Color', 'shopbuilder' ),
+			'selectors' => [ $css_selectors['active_bg_color'] => 'background-color: {{VALUE}} !important;' ],
+			'separator' => 'default',
+		];
+
+		$fields[ $prefix . '_active_border_color' ] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Active Border Color', 'shopbuilder' ),
+			'selectors' => [ $css_selectors['active_border_color'] => 'border-color: {{VALUE}};' ],
+			'separator' => 'default',
+		];
+
+		$fields[ $prefix . '_active_color_tab_end' ] = $obj->end_tab();
+
+		return $fields;
 	}
 
 	/**

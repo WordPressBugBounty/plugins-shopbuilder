@@ -697,6 +697,10 @@ class ControlHelper {
 	/**
 	 * Multi Step Checkout Layouts
 	 *
+	 * Keep both images in Free under these exact names (including the
+	 * "lauout" typo): ShopBuilder Pro loads them from the Free plugin URL
+	 * (MultiStepsCheckoutFns), so renaming or removing them breaks Pro previews.
+	 *
 	 * @return array
 	 */
 	public static function multi_step_checkout_layouts() {
@@ -723,7 +727,7 @@ class ControlHelper {
 	 * @return array
 	 */
 	public static function single_advanced_product_tab_layouts() {
-		// TODO:: Check If the FUnction Used Or Not.
+		// No caller in Free or Pro as of 2026-11; kept for the public filter.
 		return apply_filters(
 			'rtsb/elements/elementor/single_advanced_product_tab_layouts',
 			[
@@ -907,13 +911,6 @@ class ControlHelper {
 					'title' => esc_html__( 'Social Share Preset 2', 'shopbuilder' ),
 					'url'   => esc_url( rtsb()->get_assets_uri( 'images/layout/share-preset-2.png' ) ),
 				],
-
-				// TODO: Will be activated later.
-				// 'share-layout3' => [
-				// 'title'  => esc_html__( 'Social Share Preset 3', 'shopbuilder' ),
-				// 'url'    => esc_url( rtsb()->get_assets_uri( 'images/layout/share-preset-1.png' ) ),
-				// 'is_pro' => $status,
-				// ],
 			]
 		);
 	}
@@ -1363,5 +1360,69 @@ class ControlHelper {
 
 			]
 		);
+	}
+
+	/**
+	 * Product filters "Include Terms" ajax multi-select fields.
+	 *
+	 * One field per taxonomy, shown by the repeater's filter query/attribute,
+	 * stored as `include_{taxonomy}`.
+	 *
+	 * @param array $attributes Attribute taxonomies (taxonomy => label).
+	 *
+	 * @return array
+	 */
+	public static function product_filter_include_terms_fields( $attributes ) {
+		$taxonomies = [
+			'product_cat'   => esc_html__( 'Include Categories', 'shopbuilder' ),
+			'product_brand' => esc_html__( 'Include Brands', 'shopbuilder' ),
+			'product_tag'   => esc_html__( 'Include Tags', 'shopbuilder' ),
+		];
+		$fields     = [];
+
+		foreach ( $taxonomies as $taxonomy => $label ) {
+			$fields[ 'include_' . $taxonomy ] = self::product_filter_include_terms_field( $label, $taxonomy, [ 'filter_items' => $taxonomy ] );
+		}
+
+		foreach ( $attributes as $taxonomy => $name ) {
+			if ( 0 !== strpos( $taxonomy, 'pa_' ) ) {
+				continue;
+			}
+
+			$fields[ 'include_' . $taxonomy ] = self::product_filter_include_terms_field(
+				/* translators: %s: attribute name */
+				sprintf( esc_html__( 'Include %s Terms', 'shopbuilder' ), $name ),
+				$taxonomy,
+				[
+					'filter_items' => 'product_attr',
+					'filter_attr'  => $taxonomy,
+				]
+			);
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * Single "Include Terms" ajax multi-select field.
+	 *
+	 * @param string $label     Field label.
+	 * @param string $taxonomy  Taxonomy to search.
+	 * @param array  $condition Field condition.
+	 *
+	 * @return array
+	 */
+	private static function product_filter_include_terms_field( $label, $taxonomy, $condition ) {
+		return [
+			'type'                 => 'rt-select2',
+			'label'                => $label,
+			'description'          => esc_html__( 'Search and select the terms to show. Leave empty to show all.', 'shopbuilder' ),
+			'source_name'          => 'taxonomy',
+			'source_type'          => $taxonomy,
+			'multiple'             => true,
+			'label_block'          => true,
+			'minimum_input_length' => 1,
+			'condition'            => $condition,
+		];
 	}
 }

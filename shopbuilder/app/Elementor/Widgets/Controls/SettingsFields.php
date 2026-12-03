@@ -74,6 +74,17 @@ class SettingsFields {
 			'default'     => 'yes',
 		];
 
+		if ( rtsb()->has_pro() ) {
+			$fields['show_discount_notice'] = [
+				'type'        => 'switch',
+				'label'       => esc_html__( 'Show Discount Notice?', 'shopbuilder' ),
+				'description' => esc_html__( 'Switch on to show the Volume Discount and Buy X Get Y / BOGO notices enabled in their modules.', 'shopbuilder' ),
+				'label_on'    => esc_html__( 'On', 'shopbuilder' ),
+				'label_off'   => esc_html__( 'Off', 'shopbuilder' ),
+				'default'     => 'yes',
+			];
+		}
+
 		$fields['show_rating'] = [
 			'type'        => 'switch',
 			'label'       => esc_html__( 'Show Product Rating?', 'shopbuilder' ),
@@ -155,6 +166,24 @@ class SettingsFields {
 					'layout!'       => [ 'grid-layout2', 'slider-layout2' ],
 				],
 			];
+
+			// The attribute label is printed by the built-in showcase template only,
+			// so it is not offered when the external swatches plugin renders them.
+			if ( rtsb()->has_pro() && ! function_exists( 'rtwpvsp' ) ) {
+				$fields['show_vs_attr_label'] = [
+					'type'        => 'switch',
+					'label'       => esc_html__( 'Show Attribute Label?', 'shopbuilder' ),
+					'description' => esc_html__( 'Switch on to show the attribute name (e.g. Color) before the swatches.', 'shopbuilder' ),
+					'label_on'    => esc_html__( 'On', 'shopbuilder' ),
+					'label_off'   => esc_html__( 'Off', 'shopbuilder' ),
+					'default'     => 'on' === SwatchesFns::get_options( 'show_attribute_label_on_showcase' ) ? 'yes' : '',
+					'separator'   => 'default',
+					'condition'   => [
+						'show_swatches' => [ 'yes' ],
+						'layout!'       => [ 'grid-layout2', 'slider-layout2' ],
+					],
+				];
+			}
 		}
 
 		$fields['action_btn_visibility'] = $obj->el_heading( esc_html__( 'Action Buttons Visibility', 'shopbuilder' ), 'before' );
@@ -166,6 +195,63 @@ class SettingsFields {
 			'label_on'    => esc_html__( 'On', 'shopbuilder' ),
 			'label_off'   => esc_html__( 'Off', 'shopbuilder' ),
 			'default'     => 'yes',
+		];
+
+		$fields['add_to_cart_placement'] = [
+			'type'        => 'select2',
+			'label'       => esc_html__( 'Add to Cart Placement', 'shopbuilder' ),
+			'description' => esc_html__( 'Please choose where to show the add to cart button.', 'shopbuilder' ),
+			'options'     => [
+				'action'  => esc_html__( 'With Action Buttons', 'shopbuilder' ),
+				'content' => esc_html__( 'Below Content', 'shopbuilder' ),
+			],
+			'label_block' => true,
+			'default'     => 'action',
+			'condition'   => [
+				'show_add_to_cart' => [ 'yes' ],
+				'layout'           => [ 'grid-layout1', 'grid-layout3', 'slider-layout3', 'list-layout3' ],
+			],
+		];
+
+		// List Layout 3 stacks its side action buttons; this lets them sit in a row instead.
+		$fields['list_action_btn_direction'] = [
+			'type'                 => 'select',
+			'mode'                 => 'responsive',
+			'label'                => esc_html__( 'Action Buttons Direction', 'shopbuilder' ),
+			'description'          => esc_html__( 'Please choose the action buttons direction.', 'shopbuilder' ),
+			'options'              => [
+				''       => esc_html__( 'Default', 'shopbuilder' ),
+				'row'    => esc_html__( 'Horizontal', 'shopbuilder' ),
+				'column' => esc_html__( 'Vertical', 'shopbuilder' ),
+			],
+			'label_block'          => true,
+			'selectors_dictionary' => [
+				'row'    => 'flex-direction: row; align-items: center;',
+				'column' => 'flex-direction: column; align-items: flex-end;',
+			],
+			'selectors'            => [
+				$obj->selectors['action_buttons']['list_direction'] => '{{VALUE}}',
+			],
+			'condition'            => [
+				'layout' => [ 'list-layout3' ],
+			],
+		];
+
+		// Grid Layouts 5 and 9 swap the price for the cart button on hover.
+		$fields['add_to_cart_display'] = [
+			'type'        => 'select2',
+			'label'       => esc_html__( 'Add to Cart Display', 'shopbuilder' ),
+			'description' => esc_html__( 'Please choose how the add to cart button is shown.', 'shopbuilder' ),
+			'options'     => [
+				'swap'   => esc_html__( 'Swap with Price on Hover', 'shopbuilder' ),
+				'always' => esc_html__( 'Always Visible Below Price', 'shopbuilder' ),
+			],
+			'label_block' => true,
+			'default'     => 'swap',
+			'condition'   => [
+				'show_add_to_cart' => [ 'yes' ],
+				'layout'           => [ 'grid-layout5', 'grid-layout9' ],
+			],
 		];
 
 		$wishlist   = Fns::get_options( 'modules', 'wishlist' );
@@ -1453,6 +1539,7 @@ class SettingsFields {
 				'top'   => esc_html__( 'Top of Content', 'shopbuilder' ),
 				'title' => esc_html__( 'With Product Title', 'shopbuilder' ),
 				'price' => esc_html__( 'WIth Product Price', 'shopbuilder' ),
+				'cart'  => esc_html__( 'Before Add to Cart Button', 'shopbuilder' ),
 			],
 			'label_block' => true,
 			'default'     => 'top',
@@ -1470,12 +1557,59 @@ class SettingsFields {
 				'default'     => 'square',
 			];
 		}
-		$fields['swatch_margin'] = [
+
+		$fields['color_swatch_size'] = [
 			'mode'       => 'responsive',
-			'type'       => 'dimensions',
-			'label'      => esc_html__( 'Margin', 'shopbuilder' ),
-			'size_units' => [ 'px', '%', 'em' ],
-			'selectors'  => [ '{{WRAPPER}} .rtsb-swatches' => 'margin: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}} !important;' ],
+			'type'       => 'slider',
+			'label'      => esc_html__( 'Color Swatch Size', 'shopbuilder' ),
+			'size_units' => [ 'px' ],
+			'range'      => [
+				'px' => [
+					'min'  => 10,
+					'max'  => 60,
+					'step' => 1,
+				],
+			],
+			'selectors'  => [
+				'{{WRAPPER}} .rtsb-swatches .rtsb-term.rtsb-color-term, {{WRAPPER}} .rtsb-swatches .rtwpvs-term.rtwpvs-color-term' => 'width: {{SIZE}}{{UNIT}} !important; height: {{SIZE}}{{UNIT}} !important; min-width: {{SIZE}}{{UNIT}} !important; min-height: {{SIZE}}{{UNIT}} !important;',
+				'{{WRAPPER}} .rtsb-product-loop-variation .rtsb-vs-attr-label' => 'min-height: {{SIZE}}{{UNIT}};',
+			],
+		];
+
+		$fields['checkmark_icon_size'] = [
+			'mode'        => 'responsive',
+			'type'        => 'slider',
+			'label'       => esc_html__( 'Checkmark Icon Size', 'shopbuilder' ),
+			'description' => esc_html__( 'Applies when the Variation Swatches module "Checkmark Selected Term" option is on.', 'shopbuilder' ),
+			'size_units'  => [ 'px' ],
+			'range'       => [
+				'px' => [
+					'min'  => 6,
+					'max'  => 30,
+					'step' => 1,
+				],
+			],
+			'selectors'   => [
+				'{{WRAPPER}} .rtsb-swatches' => '--checkmark-font-size: {{SIZE}}{{UNIT}};',
+			],
+		];
+
+		$fields['checkmark_area_size'] = [
+			'mode'        => 'responsive',
+			'type'        => 'slider',
+			'label'       => esc_html__( 'Checkmark Area Size', 'shopbuilder' ),
+			'description' => esc_html__( 'Width and height of the checkmark badge. Applies when the Variation Swatches module "Checkmark Selected Term" option is on.', 'shopbuilder' ),
+			'size_units'  => [ 'px' ],
+			'range'       => [
+				'px' => [
+					'min'  => 8,
+					'max'  => 50,
+					'step' => 1,
+				],
+			],
+			'selectors'   => [
+				'{{WRAPPER}} .rtsb-swatches' => '--checkmark-width: {{SIZE}}{{UNIT}}; --checkmark-height: {{SIZE}}{{UNIT}};',
+			],
 		];
 
 		$fields['variation_swatch_section_end'] = $obj->end_section();

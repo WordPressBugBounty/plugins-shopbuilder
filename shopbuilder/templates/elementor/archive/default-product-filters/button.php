@@ -78,6 +78,8 @@ if ( empty( $tax_data ) ) {
 			'show_empty_terms' => ! empty( $repeater_settings['show_empty'] ),
 			'show_label'       => $show_label,
 			'show_tooltips'    => ! empty( $repeater_settings['show_tooltips'] ),
+			'exclude_terms'    => $repeater_settings['exclude_terms'] ?? '',
+			'include_terms'    => $repeater_settings[ 'include_' . $tax_type ] ?? [],
 			'count_display'    => 'none',
 		];
 		Fns::print_html( RenderHelpers::get_attribute_filter_list_html( $data, $input, $additional_data ), true );

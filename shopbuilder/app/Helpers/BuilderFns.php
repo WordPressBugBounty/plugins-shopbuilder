@@ -232,6 +232,12 @@ class BuilderFns {
 			return 0;
 		}
 
+		// A funnel plugin's own post that only reports WooCommerce checkout
+		// behaviour keeps its own template.
+		if ( in_array( $type, [ 'checkout', 'order-thank-you' ], true ) && self::is_third_party_checkout_request() ) {
+			return 0;
+		}
+
 		return self::builder_page_id_by_type( $type );
 	}
 
@@ -792,6 +798,71 @@ class BuilderFns {
 	}
 
 	/**
+	 * Check if the current user may preview a builder template.
+	 *
+	 * A template renders with editor-only demo data, so viewing one directly
+	 * requires the right to edit that template; being logged in is not enough.
+	 *
+	 * @param int $post_id Template ID. Defaults to the queried object.
+	 *
+	 * @return bool
+	 */
+	public static function current_user_can_preview_template( $post_id = 0 ) {
+		$post_id = $post_id ? absint( $post_id ) : absint( get_queried_object_id() );
+
+		return $post_id
+			&& get_post_type( $post_id ) === self::$post_type_tb
+			&& current_user_can( 'edit_post', $post_id );
+	}
+
+	/**
+	 * Check if the current request is a builder template preview by a user allowed to edit it.
+	 *
+	 * @return bool
+	 */
+	public static function is_authorized_builder_preview() {
+		return self::is_builder_preview() && self::current_user_can_preview_template();
+	}
+
+	/**
+	 * Check if the request is another plugin's post forced into checkout.
+	 *
+	 * Funnel and checkout plugins (CartFlows, FunnelKit, ...) render their own
+	 * post types and filter `woocommerce_is_checkout` to get WooCommerce
+	 * checkout behaviour there. Such a post belongs to that plugin, so
+	 * ShopBuilder's checkout templates must not replace it. Pages, and posts
+	 * WooCommerce itself treats as checkout (checkout shortcode or block), are
+	 * never matched.
+	 *
+	 * @return bool
+	 */
+	public static function is_third_party_checkout_request() {
+		$is_third_party = false;
+
+		if ( ! is_admin() && ! self::is_builder_preview() && is_singular() && ! is_singular( 'page' ) ) {
+			$post           = get_queried_object();
+			$is_third_party = $post instanceof \WP_Post
+				&& ! has_shortcode( $post->post_content, 'woocommerce_checkout' )
+				&& ! has_block( 'woocommerce/checkout', $post );
+		}
+
+		return (bool) apply_filters( 'rtsb/builder/third_party_checkout_request', $is_third_party );
+	}
+
+	/**
+	 * Check if the archive product widgets need their own product query.
+	 *
+	 * On singular views (builder preview, Elementor library, regular pages) the
+	 * main query is not a product listing. Looping it would hit the end and
+	 * rewind the main query, so the outer content loop would never finish.
+	 *
+	 * @return bool
+	 */
+	public static function needs_isolated_product_query() {
+		return is_singular();
+	}
+
+	/**
 	 * Check if archive template should load.
 	 *
 	 * @return bool
@@ -848,6 +919,40 @@ class BuilderFns {
 
 
 	/**
+	 * ID of the post the current request works on.
+	 *
+	 * Elementor builds its widget registry once per request, at whatever point
+	 * something first asks for it. In the editor and its admin-ajax save request
+	 * that can happen before Elementor sets the global post, so get_the_ID() is
+	 * empty and the template-type checks fail. ShopBuilder's widgets are then not
+	 * registered, and Elementor drops them from the document when it saves. In
+	 * admin, fall back to the document the Elementor request names.
+	 *
+	 * @return int|false Post ID, or false when there is none.
+	 */
+	public static function current_post_id() {
+		$post_id = get_the_ID();
+
+		if ( $post_id || ! is_admin() ) {
+			return $post_id;
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only selects which template's widgets to register; Elementor verifies its own requests.
+		$action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : '';
+
+		if ( 'elementor_ajax' === $action && wp_doing_ajax() && ! empty( $_REQUEST['editor_post_id'] ) ) {
+			return absint( $_REQUEST['editor_post_id'] );
+		}
+
+		if ( 'elementor' === $action && ! empty( $_GET['post'] ) ) {
+			return absint( $_GET['post'] );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		return $post_id;
+	}
+
+	/**
 	 * Check if a template should replace default WooCommerce page.
 	 *
 	 * @param string $type Page type.
@@ -856,8 +961,9 @@ class BuilderFns {
 	 * @return bool
 	 */
 	public static function is_page_builder( $type, $is_page, $is_require_auth = false ) {
-		$current_builder_type = self::builder_type( get_the_ID() );
-		$post_type            = get_post_type( get_the_ID() );
+		$current_post_id      = self::current_post_id();
+		$current_builder_type = self::builder_type( $current_post_id );
+		$post_type            = get_post_type( $current_post_id );
 		if ( $post_type === self::$post_type_tb ) {
 			if ( $current_builder_type === $type ) {
 				return true;

@@ -26,6 +26,13 @@ class WishlistFns {
 	const WC_MENU_SLUG = 'wishlist';
 
 	/**
+	 * Product and variation IDs in the cart, built once per request.
+	 *
+	 * @var array|null
+	 */
+	private $cart_ids = null;
+
+	/**
 	 * Remove product id
 	 *
 	 * @param int $product_id product id.
@@ -250,8 +257,8 @@ class WishlistFns {
 		switch ( $type ) {
 			case 'info':
 				?>
-				<a href="<?php echo esc_url( get_permalink( $product['id'] ) ); ?>"> <?php echo wp_kses( $product['image'], Fns::allowedHtml( 'image' ) ); ?> </a>
-				<a href="<?php the_permalink( $product['id'] ); ?>"><?php echo esc_html( $product['title'] ); ?></a>
+				<a class="rtsb-wl-product-image-link" href="<?php echo esc_url( get_permalink( $product['id'] ) ); ?>"> <?php echo wp_kses( $product['image'], Fns::allowedHtml( 'image' ) ); ?> </a>
+				<a class="rtsb-wl-product-title-link" href="<?php the_permalink( $product['id'] ); ?>"><?php echo esc_html( $product['title'] ); ?></a>
 				<?php
 				break;
 
@@ -264,13 +271,13 @@ class WishlistFns {
 
 			case 'image':
 				?>
-				<a href="<?php echo esc_url( get_permalink( $product['id'] ) ); ?>"> <?php echo wp_kses( $product['image'], Fns::allowedHtml( 'image' ) ); ?> </a>
+				<a class="rtsb-wl-product-image-link" href="<?php echo esc_url( get_permalink( $product['id'] ) ); ?>"> <?php echo wp_kses( $product['image'], Fns::allowedHtml( 'image' ) ); ?> </a>
 				<?php
 				break;
 
 			case 'title':
 				?>
-				<a href="<?php the_permalink( $product['id'] ); ?>"><?php echo esc_html( $product[ $field_id ] ); ?></a>
+				<a class="rtsb-wl-product-title-link" href="<?php the_permalink( $product['id'] ); ?>"><?php echo esc_html( $product[ $field_id ] ); ?></a>
 				<?php
 				break;
 			case 'quantity':
@@ -448,18 +455,87 @@ class WishlistFns {
 			$args['attributes']['aria-label'] = wp_strip_all_tags( $args['attributes']['aria-label'] );
 		}
 
-		return apply_filters(
-			'woocommerce_loop_add_to_cart_link',
-			sprintf(
-				'<a href="%s" data-quantity="%s" class="%s add-to-cart-loop" %s><span>%s</span></a>',
-				esc_url( $product->add_to_cart_url() ),
-				esc_attr( isset( $args['quantity'] ) ? $args['quantity'] : 1 ),
-				esc_attr( isset( $args['class'] ) ? $args['class'] : 'button' ),
-				isset( $args['attributes'] ) ? wc_implode_html_attributes( $args['attributes'] ) : '',
-				esc_html( $product->add_to_cart_text() )
-			),
-			$product,
-			$args
+		$in_cart = $this->is_in_cart( $product );
+
+		// In the cart: View Cart, with the Add to Cart link kept (hidden) so wishlist.js can restore it.
+		$link = sprintf(
+			'<a href="%s" data-quantity="%s" class="%s add-to-cart-loop%s" %s><span>%s</span></a>',
+			esc_url( $product->add_to_cart_url() ),
+			esc_attr( isset( $args['quantity'] ) ? $args['quantity'] : 1 ),
+			esc_attr( isset( $args['class'] ) ? $args['class'] : 'button' ),
+			$in_cart ? ' rtsb-wl-hidden' : '',
+			isset( $args['attributes'] ) ? wc_implode_html_attributes( $args['attributes'] ) : '',
+			esc_html( $product->add_to_cart_text() )
 		);
+
+		if ( $in_cart ) {
+			$link .= $this->view_cart_html();
+		}
+
+		return apply_filters( 'woocommerce_loop_add_to_cart_link', $link, $product, $args );
+	}
+
+	/**
+	 * View Cart button shown in place of Add to Cart.
+	 *
+	 * Built the same way in wishlist.js, so both states share the button styles.
+	 *
+	 * @return string
+	 */
+	public function view_cart_html() {
+		return sprintf(
+			'<a href="%s" class="htcompare-cart-button button rtsb-wl-view-cart add-to-cart-loop"><span>%s</span></a>',
+			esc_url( wc_get_cart_url() ),
+			esc_html( $this->view_cart_text() )
+		);
+	}
+
+	/**
+	 * WooCommerce's own "View cart" label.
+	 *
+	 * @return string
+	 */
+	public function view_cart_text() {
+		return __( 'View cart', 'woocommerce' ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- Reuse the WooCommerce translation.
+	}
+
+	/**
+	 * Whether the product itself is in the cart.
+	 *
+	 * A variable parent never matches, so its row keeps Select Options for choosing another variation.
+	 *
+	 * @param WC_Product $product Product.
+	 *
+	 * @return bool
+	 */
+	public function is_in_cart( $product ) {
+		if ( null === $this->cart_ids ) {
+			$this->cart_ids = $this->get_cart_product_ids();
+		}
+
+		return isset( $this->cart_ids[ $product->get_id() ] );
+	}
+
+	/**
+	 * IDs of the products in the cart: the variation ID for variations, never their parent.
+	 *
+	 * @return array Map of product ID => true.
+	 */
+	public function get_cart_product_ids() {
+		$ids = [];
+
+		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+			return $ids;
+		}
+
+		foreach ( WC()->cart->get_cart() as $item ) {
+			$id = ! empty( $item['variation_id'] ) ? $item['variation_id'] : ( $item['product_id'] ?? 0 );
+
+			$ids[ absint( $id ) ] = true;
+		}
+
+		unset( $ids[0] );
+
+		return $ids;
 	}
 }

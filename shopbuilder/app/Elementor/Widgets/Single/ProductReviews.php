@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Main ProductDescription class.
  *
@@ -10,6 +9,7 @@ namespace RadiusTheme\SB\Elementor\Widgets\Single;
 
 use RadiusTheme\SB\Helpers\Fns;
 use RadiusTheme\SB\Abstracts\ElementorWidgetBase;
+use RadiusTheme\SB\Elementor\Helper\RenderHelpers;
 use RadiusTheme\SB\Elementor\Widgets\Controls\ReviewsSettings;
 
 // Do not allow directly accessing this file.
@@ -40,7 +40,7 @@ class ProductReviews extends ElementorWidgetBase {
 	 * @return array
 	 */
 	public function widget_fields() {
-		return ReviewsSettings::widget_fields( $this );
+		return ReviewsSettings::layout_fields( $this, ReviewsSettings::widget_fields( $this ) );
 	}
 	/**
 	 * Undocumented function
@@ -79,8 +79,8 @@ class ProductReviews extends ElementorWidgetBase {
 		$_product    = $product;
 		$product     = Fns::get_product();
 		$controllers = $this->get_settings_for_display();
-        $this->theme_support();
-		$data        = [
+		$this->theme_support();
+		$data = [
 			'template'    => 'elementor/single-product/reviews',
 			'controllers' => $controllers,
 		];
@@ -89,8 +89,10 @@ class ProductReviews extends ElementorWidgetBase {
 			$post = get_post( Fns::get_prepared_product_id() ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 			$this->product_page_script();
 		}
+		RenderHelpers::review_card_hooks( $controllers );
 		Fns::load_template( $data['template'], $data );
-        $this->theme_support( 'render_reset' );
+		RenderHelpers::review_card_hooks( $controllers, false );
+		$this->theme_support( 'render_reset' );
 		$product = $_product; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		$post    = $_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 	}

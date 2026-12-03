@@ -662,11 +662,19 @@ class ModuleList extends ListModel {
 								'label' => esc_html__( 'Available Shortcodes', 'shopbuilder' ),
 								'tab'   => 'shortcodes',
 							],
+							'shortcode_wishlist_modern'    => [
+								'type'  => 'raw',
+								'label' => esc_html__( 'Modern Design Shortcode', 'shopbuilder' ),
+								'html'  => '<code>[rtsb_wishlist design="modern"]</code><p class="description">'
+									. esc_html__( 'Displays the wishlist table using the Modern design, including the Read More / Read Less description toggle. This shortcode works without Elementor.', 'shopbuilder' )
+									. '</p>',
+								'tab'   => 'shortcodes',
+							],
 							'shortcode_wishlist_table'     => [
 								'type'  => 'raw',
-								'label' => esc_html__( 'Wishlist Table', 'shopbuilder' ),
+								'label' => esc_html__( 'Default Shortcode', 'shopbuilder' ),
 								'html'  => '<code>[rtsb_wishlist]</code><p class="description">'
-									. esc_html__( 'Displays the wishlist table with all added products. Use this shortcode on the wishlist page.', 'shopbuilder' )
+									. esc_html__( 'Displays the wishlist table using the existing default design.', 'shopbuilder' )
 									. '</p>',
 								'tab'   => 'shortcodes',
 							],
@@ -4143,6 +4151,31 @@ class ModuleList extends ListModel {
 					'help'    => esc_html__( 'Shape style will add checkmark icon. Note: This option will not be applied to radio attributes.', 'shopbuilder' ),
 					'tab'     => 'general',
 				],
+				'checkmark_position'                => [
+					'id'         => 'checkmark_position',
+					'type'       => 'select',
+					'isPro'      => ! rtsb()->has_pro(),
+					'label'      => esc_html__( 'Checkmark Position', 'shopbuilder' ),
+					'help'       => esc_html__( 'Position of the checkmark icon on the selected swatch.', 'shopbuilder' ),
+					'value'      => 'top-right',
+					'options'    => [
+						'top-left'      => esc_html__( 'Top Left', 'shopbuilder' ),
+						'top-right'     => esc_html__( 'Top Right', 'shopbuilder' ),
+						'center-center' => esc_html__( 'Center Center', 'shopbuilder' ),
+						'bottom-left'   => esc_html__( 'Bottom Left', 'shopbuilder' ),
+						'bottom-right'  => esc_html__( 'Bottom Right', 'shopbuilder' ),
+					],
+					'tab'        => 'general',
+					'dependency' => [
+						'rules' => [
+							[
+								'item'     => 'modules.variation_swatches.shape_style_checkmark',
+								'value'    => 'on',
+								'operator' => '==',
+							],
+						],
+					],
+				],
 				'default_dropdown_convert'          => [
 					'id'      => 'default_dropdown_convert',
 					'label'   => esc_html__( 'Default Dropdown Convert', 'shopbuilder' ),
@@ -4407,6 +4440,23 @@ class ModuleList extends ListModel {
 					'type'       => 'switch',
 					'label'      => esc_html__( 'Show clear link', 'shopbuilder' ),
 					'help'       => esc_html__( 'Show clear link on archive, shop page, any other showcase.', 'shopbuilder' ),
+					'dependency' => [
+						'rules' => [
+							[
+								'item'     => 'modules.variation_swatches.enable_showcase_swatches',
+								'value'    => 'on',
+								'operator' => '==',
+							],
+						],
+					],
+					'tab'        => 'showcase_shop',
+				],
+				'show_attribute_label_on_showcase'  => [
+					'id'         => 'show_attribute_label_on_showcase',
+					'isPro'      => ! rtsb()->has_pro(),
+					'type'       => 'switch',
+					'label'      => esc_html__( 'Show Attribute Label', 'shopbuilder' ),
+					'help'       => esc_html__( 'Show the attribute name (e.g. Color) before the swatches on archive, shop page, any other showcase. Elementor product widgets can override it with their own "Show Attribute Label?" control.', 'shopbuilder' ),
 					'dependency' => [
 						'rules' => [
 							[

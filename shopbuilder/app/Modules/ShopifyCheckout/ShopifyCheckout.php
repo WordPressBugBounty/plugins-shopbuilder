@@ -7,6 +7,7 @@
 
 namespace RadiusTheme\SB\Modules\ShopifyCheckout;
 
+use RadiusTheme\SB\Helpers\BuilderFns;
 use RadiusTheme\SB\Helpers\Fns;
 use RadiusTheme\SB\Traits\SingletonTrait;
 
@@ -20,6 +21,12 @@ class ShopifyCheckout {
 	 * Singleton Trait.
 	 */
 	use SingletonTrait;
+
+	/**
+	 * Hidden field printed inside the Shopify checkout form, so checkout AJAX
+	 * requests can tell which form sent them.
+	 */
+	const FORM_MARKER = 'rtsb_shopify_checkout';
 
 	/**
 	 * @var array
@@ -42,7 +49,40 @@ class ShopifyCheckout {
 		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_public_scripts' ], 99 );
 		add_action( 'wp_enqueue_scripts', [ $this, 'disable_elementor_assets' ], 100 );
 		add_action( 'wp_print_scripts', [ $this, 'disable_elementor_assets' ], 100 );
+		add_action( 'woocommerce_checkout_before_customer_details', [ $this, 'print_form_marker' ] );
 		do_action( 'rtsb/loaded/shopify/checkout' );
+	}
+
+	/**
+	 * Print the form marker inside the Shopify checkout form.
+	 *
+	 * @return void
+	 */
+	public function print_form_marker() {
+		if ( $this->is_shopify_checkout_page() ) {
+			echo '<input type="hidden" name="' . esc_attr( self::FORM_MARKER ) . '" value="1" />';
+		}
+	}
+
+	/**
+	 * Whether the current checkout AJAX request was sent by the Shopify checkout form.
+	 *
+	 * AJAX requests have no queried page; the checkout form sends its fields
+	 * (`post_data` on update_order_review, the fields themselves on submit).
+	 *
+	 * @return bool
+	 */
+	public static function is_shopify_checkout_ajax() {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Only reads a presence flag; WooCommerce verifies its checkout nonces.
+		if ( isset( $_POST['post_data'] ) && is_string( $_POST['post_data'] ) ) {
+			$fields = [];
+			parse_str( wp_unslash( $_POST['post_data'] ), $fields ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Parsed only to test one key.
+
+			return ! empty( $fields[ self::FORM_MARKER ] );
+		}
+
+		return ! empty( $_POST[ self::FORM_MARKER ] );
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 	}
 	/**
 	 * @param string $template path.
@@ -66,13 +106,16 @@ class ShopifyCheckout {
 	/**
 	 * Determine if the current request will render the Shopify-style checkout template.
 	 *
+	 * A funnel plugin's own post that only reports checkout behaviour keeps
+	 * its own template.
+	 *
 	 * @return bool True when on the WooCommerce checkout page (not order-received, not pay page).
 	 */
 	public function is_shopify_checkout_page() {
 		if ( ! function_exists( 'is_checkout' ) ) {
 			return false;
 		}
-		return is_checkout() && ! is_order_received_page() && ! is_checkout_pay_page();
+		return is_checkout() && ! is_order_received_page() && ! is_checkout_pay_page() && ! BuilderFns::is_third_party_checkout_request();
 	}
 
 	/**

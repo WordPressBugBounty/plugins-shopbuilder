@@ -129,10 +129,18 @@ class SwatchesHooks {
 		if ( ! wp_verify_nonce( Fns::get_nonce(), rtsb()->nonceText ) ) {
 			wp_send_json_error( esc_html__( 'Something Went Wrong', 'shopbuilder' ) );
 		}
-		$product_id           = ! empty( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
-		$img_width            = ! empty( $_POST['img_width'] ) ? absint( $_POST['img_width'] ) : 0;
-		$img_height           = ! empty( $_POST['img_height'] ) ? absint( $_POST['img_height'] ) : 0;
-		$product              = wc_get_product( $product_id );
+		$product_id = ! empty( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
+		$img_width  = ! empty( $_POST['img_width'] ) ? absint( $_POST['img_width'] ) : 0;
+		$img_height = ! empty( $_POST['img_height'] ) ? absint( $_POST['img_height'] ) : 0;
+		$product    = wc_get_product( $product_id );
+
+		// Caller-supplied id: never expose a non-product, or a draft/private/
+		// password-protected product's variation data to the public. Also guards
+		// against calling methods on a false $product (fatal) for an invalid id.
+		if ( ! $product || ! Fns::is_product_publicly_viewable( $product ) ) {
+			wp_send_json_error( esc_html__( 'Something Went Wrong', 'shopbuilder' ) );
+		}
+
 		$available_variations = $product->get_available_variations();
 
 		// Regenerate each variation image at the exact size the widget rendered

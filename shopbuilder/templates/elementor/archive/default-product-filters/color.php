@@ -79,6 +79,8 @@ if ( empty( $tax_data ) ) {
 			'show_empty_terms' => ! empty( $repeater_settings['show_empty'] ),
 			'show_label'       => $show_label,
 			'show_tooltips'    => ! empty( $repeater_settings['show_tooltips'] ),
+			'exclude_terms'    => $repeater_settings['exclude_terms'] ?? '',
+			'include_terms'    => $repeater_settings[ 'include_' . $tax_type ] ?? [],
 			'count_display'    => 'none',
 		];
 

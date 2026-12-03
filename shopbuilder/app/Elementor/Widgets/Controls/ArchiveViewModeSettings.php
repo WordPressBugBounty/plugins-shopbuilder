@@ -29,11 +29,11 @@ class ArchiveViewModeSettings {
 		$alignment = ControlHelper::alignment();
 		unset( $alignment['justify'] );
 		$fields = [
-			'mode_button_style'              => [
+			'mode_button_style'               => [
 				'mode'  => 'section_start',
 				'label' => esc_html__( 'Icon Settings', 'shopbuilder' ),
 			],
-			'view_mode'                      => [
+			'view_mode'                       => [
 				'label'     => esc_html__( 'Default Selected View', 'shopbuilder' ),
 				'type'      => 'choose',
 				'options'   => [
@@ -49,7 +49,7 @@ class ArchiveViewModeSettings {
 				'default'   => 'grid',
 				'separator' => 'default',
 			],
-			'icon_size'                      => [
+			'icon_size'                       => [
 				'label'      => esc_html__( 'Icon Size (px)', 'shopbuilder' ),
 				'type'       => 'slider',
 				'size_units' => [ 'px' ],
@@ -58,7 +58,7 @@ class ArchiveViewModeSettings {
 					$widget->selectors['icon_size']['svg'] => 'width: {{SIZE}}{{UNIT}};',
 				],
 			],
-			'mode_button_align'              => [
+			'mode_button_align'               => [
 				'mode'      => 'responsive',
 				'label'     => esc_html__( 'Alignment', 'shopbuilder' ),
 				'type'      => 'choose',
@@ -67,7 +67,7 @@ class ArchiveViewModeSettings {
 					$widget->selectors['mode_button_align'] => 'text-align: {{VALUE}};',
 				],
 			],
-			'mode_button_height'             => [
+			'mode_button_height'              => [
 				'label'      => esc_html__( 'Height (px)', 'shopbuilder' ),
 				'type'       => 'slider',
 				'size_units' => [ 'px' ],
@@ -78,7 +78,7 @@ class ArchiveViewModeSettings {
 					$widget->selectors['mode_button_height'] => 'height: {{SIZE}}{{UNIT}};',
 				],
 			],
-			'mode_button_width'              => [
+			'mode_button_width'               => [
 				'mode'       => 'responsive',
 				'label'      => esc_html__( 'Width', 'shopbuilder' ),
 				'type'       => 'slider',
@@ -97,7 +97,7 @@ class ArchiveViewModeSettings {
 					$widget->selectors['mode_button_width'] => 'width: {{SIZE}}{{UNIT}};',
 				],
 			],
-			'mode_button_gap'                => [
+			'mode_button_gap'                 => [
 				'label'      => esc_html__( 'Gap (px)', 'shopbuilder' ),
 				'type'       => 'slider',
 				'size_units' => [ 'px' ],
@@ -109,15 +109,15 @@ class ArchiveViewModeSettings {
 				],
 
 			],
-			'mode_button_tabs_start'         => [
+			'mode_button_tabs_start'          => [
 				'mode' => 'tabs_start',
 			],
 			// Tab For normal view.
-			'mode_button_normal'             => [
+			'mode_button_normal'              => [
 				'mode'  => 'tab_start',
 				'label' => esc_html__( 'Normal', 'shopbuilder' ),
 			],
-			'mode_button_bg_color'           => [
+			'mode_button_bg_color'            => [
 				'label'     => esc_html__( 'Background Color', 'shopbuilder' ),
 				'type'      => 'color',
 				'separator' => 'default',
@@ -125,7 +125,7 @@ class ArchiveViewModeSettings {
 					$widget->selectors['mode_button_bg_color'] => 'background-color: {{VALUE}};',
 				],
 			],
-			'text_color'                     => [
+			'text_color'                      => [
 				'label'     => esc_html__( 'Color', 'shopbuilder' ),
 				'type'      => 'color',
 				'default'   => '',
@@ -133,20 +133,20 @@ class ArchiveViewModeSettings {
 					$widget->selectors['text_color'] => 'color: {{VALUE}};',
 				],
 			],
-			'mode_button_border'             => [
+			'mode_button_border'              => [
 				'mode'       => 'group',
 				'type'       => 'border',
 				'selector'   => $widget->selectors['mode_button_border'],
 				'size_units' => [ 'px' ],
 			],
-			'mode_button_normal_end'         => [
+			'mode_button_normal_end'          => [
 				'mode' => 'tab_end',
 			],
-			'mode_button_hover'              => [
+			'mode_button_hover'               => [
 				'mode'  => 'tab_start',
 				'label' => esc_html__( 'Hover', 'shopbuilder' ),
 			],
-			'mode_button_bg_hover_color'     => [
+			'mode_button_bg_hover_color'      => [
 				'label'     => esc_html__( 'Background Color', 'shopbuilder' ),
 				'type'      => 'color',
 				'separator' => 'default',
@@ -154,7 +154,7 @@ class ArchiveViewModeSettings {
 					$widget->selectors['mode_button_bg_hover_color'] => 'background-color: {{VALUE}};',
 				],
 			],
-			'text_hover_color'               => [
+			'text_hover_color'                => [
 				'label'     => esc_html__( 'Color', 'shopbuilder' ),
 				'type'      => 'color',
 				'default'   => '',
@@ -162,7 +162,7 @@ class ArchiveViewModeSettings {
 					$widget->selectors['text_hover_color'] => 'color: {{VALUE}};',
 				],
 			],
-			'mode_button_border_hover_color' => [
+			'mode_button_border_hover_color'  => [
 				'label'     => esc_html__( 'Border Color', 'shopbuilder' ),
 				'type'      => 'color',
 				'default'   => '',
@@ -170,13 +170,44 @@ class ArchiveViewModeSettings {
 					$widget->selectors['mode_button_border_hover_color'] => 'border-color: {{VALUE}};',
 				],
 			],
-			'mode_button_hover_end'          => [
+			'mode_button_hover_end'           => [
 				'mode' => 'tab_end',
 			],
-			'mode_button_tabs_end'           => [
+			'mode_button_active'              => [
+				'mode'  => 'tab_start',
+				'label' => esc_html__( 'Active', 'shopbuilder' ),
+			],
+			'mode_button_bg_active_color'     => [
+				'label'     => esc_html__( 'Background Color', 'shopbuilder' ),
+				'type'      => 'color',
+				'separator' => 'default',
+				'selectors' => [
+					$widget->selectors['mode_button_bg_active_color'] => 'background-color: {{VALUE}};',
+				],
+			],
+			'text_active_color'               => [
+				'label'     => esc_html__( 'Color', 'shopbuilder' ),
+				'type'      => 'color',
+				'default'   => '',
+				'selectors' => [
+					$widget->selectors['text_active_color'] => 'color: {{VALUE}};',
+				],
+			],
+			'mode_button_border_active_color' => [
+				'label'     => esc_html__( 'Border Color', 'shopbuilder' ),
+				'type'      => 'color',
+				'default'   => '',
+				'selectors' => [
+					$widget->selectors['mode_button_border_active_color'] => 'border-color: {{VALUE}};',
+				],
+			],
+			'mode_button_active_end'          => [
+				'mode' => 'tab_end',
+			],
+			'mode_button_tabs_end'            => [
 				'mode' => 'tabs_end',
 			],
-			'mode_button_radius'             => [
+			'mode_button_radius'              => [
 				'label'      => esc_html__( 'Border Radius', 'shopbuilder' ),
 				'type'       => 'dimensions',
 				'mode'       => 'responsive',
@@ -185,7 +216,7 @@ class ArchiveViewModeSettings {
 					$widget->selectors['mode_button_radius'] => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
 				],
 			],
-			'mode_button_grid_icon'          => [
+			'mode_button_grid_icon'           => [
 				'label'            => esc_html__( 'Grid View Icon', 'shopbuilder' ),
 				'type'             => 'icons',
 				'fa4compatibility' => 'icon',
@@ -194,7 +225,7 @@ class ArchiveViewModeSettings {
 					'library' => 'rtsb-fonts',
 				],
 			],
-			'mode_button_list_icon'          => [
+			'mode_button_list_icon'           => [
 				'label'            => esc_html__( 'List View Icon', 'shopbuilder' ),
 				'type'             => 'icons',
 				'fa4compatibility' => 'icon',
@@ -203,7 +234,7 @@ class ArchiveViewModeSettings {
 					'library' => 'rtsb-fonts',
 				],
 			],
-			'mode_button_button_style_end'   => [
+			'mode_button_button_style_end'    => [
 				'mode' => 'section_end',
 			],
 		];

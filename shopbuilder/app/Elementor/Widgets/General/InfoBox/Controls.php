@@ -798,9 +798,16 @@ class Controls {
 			'box_shadow'         => $css_selectors['box_shadow'],
 			'icon_width'         => [ $css_selectors['icon_width'] => 'width: {{SIZE}}{{UNIT}};' ],
 			'icon_height'        => [ $css_selectors['icon_height'] => 'height: {{SIZE}}{{UNIT}};' ],
-			'color'              => [ $css_selectors['color'] => 'color: {{VALUE}};' ],
+			// `fill` makes the colors reach SVG icons, whose paths the layout styles fill white.
+			'color'              => [
+				$css_selectors['color']     => 'color: {{VALUE}};',
+				$css_selectors['svg_color'] => 'fill: {{VALUE}};',
+			],
 			'border_top_color'   => [ $css_selectors['border_top_color'] => '--rtsb-info-box-border-color: {{VALUE}};' ],
-			'hover_color'        => [ $css_selectors['hover_color'] => 'color: {{VALUE}};' ],
+			'hover_color'        => [
+				$css_selectors['hover_color']     => 'color: {{VALUE}};',
+				$css_selectors['svg_hover_color'] => 'fill: {{VALUE}};',
+			],
 			'gradient_bg'        => $css_selectors['gradient_bg'],
 			'hover_gradient_bg'  => $css_selectors['hover_gradient_bg'],
 			'border_hover_color' => [ $css_selectors['border_hover_color'] => 'border-color: {{VALUE}};' ],

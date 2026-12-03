@@ -62,9 +62,20 @@ class AddToCart {
 			do_action( 'woocommerce_ajax_added_to_cart', $product_id );
 			WC_AJAX::get_refreshed_fragments();
 		} else {
+			// Only expose a permalink for a genuine, published WooCommerce product.
+			// $product_id is caller-supplied: returning get_permalink() for an
+			// arbitrary post leaks internal URLs (e.g. a gift card post whose slug
+			// is its code). Non-products and non-published posts get no URL.
+			$product     = wc_get_product( $product_id );
+			$product_url = '';
+
+			if ( $product && 'publish' === get_post_status( $product->get_id() ) ) {
+				$product_url = apply_filters( 'woocommerce_cart_redirect_after_error', get_permalink( $product->get_id() ), $product_id );
+			}
+
 			$data = [
 				'error'       => true,
-				'product_url' => apply_filters( 'woocommerce_cart_redirect_after_error', get_permalink( $product_id ), $product_id ),
+				'product_url' => $product_url,
 			];
 
 			wp_send_json( $data );

@@ -70,12 +70,12 @@ class Controls {
 		$input_options = [
 			'checkbox' => esc_html__( 'Checkbox', 'shopbuilder' ),
 			'radio'    => esc_html__( 'Radio', 'shopbuilder' ),
+			'button'   => esc_html__( 'Button', 'shopbuilder' ),
 		];
 
 		if ( function_exists( 'rtwpvs' ) ) {
-			$input_options['color']  = esc_html__( 'Color', 'shopbuilder' );
-			$input_options['button'] = esc_html__( 'Button', 'shopbuilder' );
-			$input_options['image']  = esc_html__( 'Image', 'shopbuilder' );
+			$input_options['color'] = esc_html__( 'Color', 'shopbuilder' );
+			$input_options['image'] = esc_html__( 'Image', 'shopbuilder' );
 		}
 
 		$attributes = Fns::get_all_attributes_name();
@@ -100,6 +100,14 @@ class Controls {
 					'label_block' => true,
 					'default'     => esc_html__( 'Filter by Categories', 'shopbuilder' ),
 				],
+				'show_filter_title'  => [
+					'label'       => esc_html__( 'Show Filter Title?', 'shopbuilder' ),
+					'type'        => 'switch',
+					'description' => esc_html__( 'Switch on to display the filter title.', 'shopbuilder' ),
+					'label_on'    => esc_html__( 'On', 'shopbuilder' ),
+					'label_off'   => esc_html__( 'Off', 'shopbuilder' ),
+					'default'     => 'yes',
+				],
 				'filter_items'       => [
 					'label'       => esc_html__( 'Select Filter Query', 'shopbuilder' ),
 					'type'        => 'select',
@@ -121,11 +129,12 @@ class Controls {
 				'input_type'         => [
 					'label'       => esc_html__( 'Input Type', 'shopbuilder' ),
 					'type'        => 'select',
-					'description' => esc_html__( 'Select the filter input type.', 'shopbuilder' ),
+					'description' => esc_html__( 'Select the filter input type. Button applies to Categories, Tags and Brands only.', 'shopbuilder' ),
 					'label_block' => true,
 					'options'     => [
 						'checkbox' => esc_html__( 'Checkbox', 'shopbuilder' ),
 						'radio'    => esc_html__( 'Radio', 'shopbuilder' ),
+						'button'   => esc_html__( 'Button', 'shopbuilder' ),
 					],
 					'default'     => 'checkbox',
 					'condition'   => [
@@ -141,6 +150,18 @@ class Controls {
 					'default'     => 'checkbox',
 					'condition'   => [ 'filter_items' => 'product_attr' ],
 				],
+				'multiple_selection' => [
+					'label'       => esc_html__( 'Select Multiple Terms?', 'shopbuilder' ),
+					'type'        => 'switch',
+					'description' => esc_html__( 'Switch on to allow selecting more than one term. Switch off for single selection.', 'shopbuilder' ),
+					'label_on'    => esc_html__( 'On', 'shopbuilder' ),
+					'label_off'   => esc_html__( 'Off', 'shopbuilder' ),
+					'default'     => 'yes',
+					'condition'   => [
+						'filter_items' => [ 'product_cat', 'product_brand', 'product_tag' ],
+						'input_type'   => 'button',
+					],
+				],
 				'rating_icon'        => [
 					'type'        => 'icons',
 					'label'       => esc_html__( 'Choose Rating Icon', 'shopbuilder' ),
@@ -150,6 +171,15 @@ class Controls {
 						'library' => 'fa-solid',
 					],
 					'condition'   => [ 'filter_items' => [ 'rating_filter' ] ],
+				],
+				'exclude_terms'      => [
+					'type'        => 'text',
+					'label'       => esc_html__( 'Exclude Terms by ID', 'shopbuilder' ),
+					'description' => esc_html__( 'Please enter the term IDs\' separated by comma to exclude.', 'shopbuilder' ),
+					'multiple'    => true,
+					'label_block' => true,
+					'placeholder' => esc_html__( 'Ex: 1,2,3', 'shopbuilder' ),
+					'condition'   => [ 'filter_items' => [ 'product_cat','product_brand', 'product_tag', 'product_attr' ] ],
 				],
 				'onsale_title'       => [
 					'label'       => esc_html__( 'On Sale Input Label', 'shopbuilder' ),
@@ -263,6 +293,12 @@ class Controls {
 				],
 			],
 		];
+
+		$fields['filter_types']['fields'] = Fns::insert_controls(
+			'exclude_terms',
+			$fields['filter_types']['fields'],
+			ControlHelper::product_filter_include_terms_fields( $attributes )
+		);
 
 		$fields['filters_section_end'] = $obj->end_section();
 
@@ -533,10 +569,181 @@ class Controls {
 			+ self::filter_title( $obj )
 			+ self::search_form( $obj )
 			+ self::filter_items( $obj )
+			+ self::button_input( $obj )
 			+ self::rating( $obj )
 			+ self::apply_btn( $obj )
 			+ self::reset_btn( $obj )
 			+ self::mobile_toggle_btn( $obj );
+	}
+	/**
+	 * Button Input Style Section.
+	 *
+	 * Styles every button-type filter item: attribute buttons and the Button input
+	 * type of the Categories, Tags and Brands filters. Control IDs match the Pro
+	 * Ajax Product Filters "Button Input" group.
+	 *
+	 * @param object $obj Reference object.
+	 *
+	 * @return array
+	 */
+	public static function button_input( $obj ) {
+		$css_selectors = $obj->selectors['button_input'];
+		$fields        = [];
+
+		$fields['button_input_section'] = $obj->start_section(
+			esc_html__( 'Button Input Styles', 'shopbuilder' ),
+			'style'
+		);
+
+		$fields['button_input_note'] = $obj->el_heading(
+			esc_html__( 'Button Input (Attributes, Categories, Tags, Brands)', 'shopbuilder' ),
+			'default'
+		);
+
+		// No default: leaves the Filter Items count setting in charge until set.
+		$fields['button_input_count_display'] = [
+			'mode'      => 'responsive',
+			'type'      => 'choose',
+			'label'     => esc_html__( 'Count Display', 'shopbuilder' ),
+			'options'   => [
+				'block' => [
+					'title' => esc_html__( 'Show', 'shopbuilder' ),
+					'icon'  => 'eicon-check',
+				],
+				'none'  => [
+					'title' => esc_html__( 'Hide', 'shopbuilder' ),
+					'icon'  => 'eicon-close',
+				],
+			],
+			'separator' => 'default',
+			'selectors' => [ $css_selectors['count_display'] => 'display: {{VALUE}} !important;' ],
+		];
+
+		$fields['button_input_border_tabs'] = $obj->start_tab_group();
+		$fields['button_input_border_tab']  = $obj->start_tab( esc_html__( 'Normal', 'shopbuilder' ) );
+
+		$fields['button_input_color'] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Color', 'shopbuilder' ),
+			'separator' => 'default',
+			'selectors' => [ $css_selectors['color'] => 'color: {{VALUE}} !important;' ],
+		];
+
+		$fields['button_input_bg_color'] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Background Color', 'shopbuilder' ),
+			'separator' => 'default',
+			'selectors' => [ $css_selectors['bg_color'] => 'background-color: {{VALUE}} !important;' ],
+		];
+
+		$fields['rtsb_el_button_input_border'] = [
+			'mode'           => 'group',
+			'type'           => 'border',
+			'label'          => esc_html__( 'Border', 'shopbuilder' ),
+			'selector'       => $css_selectors['border'],
+			'separator'      => 'default',
+			'fields_options' => [
+				'color' => [
+					'label' => esc_html__( 'Border Color', 'shopbuilder' ),
+				],
+			],
+		];
+
+		$fields['button_input_border_tab_end']  = $obj->end_tab();
+		$fields['button_input_hover_color_tab'] = $obj->start_tab( esc_html__( 'Hover', 'shopbuilder' ) );
+
+		$fields['button_input_hover_color'] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Hover Color', 'shopbuilder' ),
+			'separator' => 'default',
+			'selectors' => [ $css_selectors['hover_color'] => 'color: {{VALUE}} !important;' ],
+		];
+
+		$fields['button_input_hover_bg_color'] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Hover Background Color', 'shopbuilder' ),
+			'separator' => 'default',
+			'selectors' => [ $css_selectors['hover_bg_color'] => 'background-color: {{VALUE}} !important;' ],
+		];
+
+		$fields['button_input_hover_border_color'] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Hover Border Color', 'shopbuilder' ),
+			'separator' => 'default',
+			'selectors' => [ $css_selectors['hover_border_color'] => 'border-color: {{VALUE}} !important;' ],
+		];
+
+		$fields['button_input_hover_color_tab_end'] = $obj->end_tab();
+		$fields['button_input_active_color_tab']    = $obj->start_tab( esc_html__( 'Active', 'shopbuilder' ) );
+
+		$fields['button_input_active_color'] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Active Color', 'shopbuilder' ),
+			'separator' => 'default',
+			'selectors' => [ $css_selectors['active_color'] => 'color: {{VALUE}} !important;' ],
+		];
+
+		$fields['button_input_active_bg_color'] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Active Background Color', 'shopbuilder' ),
+			'separator' => 'default',
+			'selectors' => [ $css_selectors['active_bg_color'] => 'background-color: {{VALUE}} !important;' ],
+		];
+
+		$fields['button_input_active_border_color'] = [
+			'type'      => 'color',
+			'label'     => esc_html__( 'Active Border Color', 'shopbuilder' ),
+			'separator' => 'default',
+			'selectors' => [ $css_selectors['active_border_color'] => 'border-color: {{VALUE}} !important;' ],
+		];
+
+		$fields['button_input_active_color_tab_end'] = $obj->end_tab();
+		$fields['button_input_border_tabs_end']      = $obj->end_tab_group();
+
+		$fields['button_input_radius'] = [
+			'mode'       => 'responsive',
+			'type'       => 'dimensions',
+			'label'      => esc_html__( 'Border Radius', 'shopbuilder' ),
+			'size_units' => [ 'px', '%', 'em' ],
+			'selectors'  => [ $css_selectors['radius'] => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}} !important;' ],
+		];
+
+		$fields['button_input_padding'] = [
+			'mode'       => 'responsive',
+			'type'       => 'dimensions',
+			'label'      => esc_html__( 'Padding', 'shopbuilder' ),
+			'size_units' => [ 'px', '%', 'em' ],
+			'separator'  => 'default',
+			'selectors'  => [ $css_selectors['padding'] => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}} !important;' ],
+		];
+
+		$fields['button_input_height'] = [
+			'mode'       => 'responsive',
+			'type'       => 'slider',
+			'label'      => esc_html__( 'Height', 'shopbuilder' ),
+			'size_units' => [ 'px', 'em' ],
+			'range'      => [
+				'px' => [
+					'min' => 0,
+					'max' => 200,
+				],
+			],
+			'separator'  => 'default',
+			'selectors'  => [ $css_selectors['height'] => 'min-height: {{SIZE}}{{UNIT}};' ],
+		];
+
+		$fields['button_input_margin'] = [
+			'mode'       => 'responsive',
+			'type'       => 'dimensions',
+			'label'      => esc_html__( 'Margin', 'shopbuilder' ),
+			'size_units' => [ 'px', '%', 'em' ],
+			'separator'  => 'default',
+			'selectors'  => [ $css_selectors['margin'] => 'margin: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}} !important;' ],
+		];
+
+		$fields['button_input_section_end'] = $obj->end_section();
+
+		return $fields;
 	}
 	/**
 	 * Filter Title Section
@@ -964,6 +1171,7 @@ class Controls {
 			'border_radius'      => [ $css_selectors['border_radius'] => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 			'padding'            => [ $css_selectors['padding'] => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 			'margin'             => [ $css_selectors['margin'] => 'margin: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+			'wrapper_padding'    => [ $css_selectors['wrapper_padding'] => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 		];
 
 		$fields = ControlHelper::general_elementor_style(
@@ -1061,7 +1269,19 @@ class Controls {
 			'selectors'  => $selectors['border_radius'],
 		];
 
-		return Fns::insert_controls( 'apply_btn_border_hover_color', $fields, $extra_controls, true );
+		$fields = Fns::insert_controls( 'apply_btn_border_hover_color', $fields, $extra_controls, true );
+
+		$wrapper_controls = [
+			'apply_btn_wrapper_padding' => [
+				'mode'       => 'responsive',
+				'type'       => 'dimensions',
+				'label'      => esc_html__( 'Wrapper Padding', 'shopbuilder' ),
+				'size_units' => [ 'px', '%', 'em' ],
+				'selectors'  => $selectors['wrapper_padding'],
+			],
+		];
+
+		return Fns::insert_controls( 'apply_btn_padding', $fields, $wrapper_controls, true );
 	}
 	/**
 	 * Reset Button Style Section
@@ -1085,6 +1305,7 @@ class Controls {
 			'border_radius'      => [ $css_selectors['border_radius'] => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 			'padding'            => [ $css_selectors['padding'] => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 			'margin'             => [ $css_selectors['margin'] => 'margin: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+			'wrapper_padding'    => [ $css_selectors['wrapper_padding'] => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 		];
 
 		$fields = ControlHelper::general_elementor_style( 'reset_btn', $title, $obj, [ 'reset_btn' => 'yes' ], $selectors );
@@ -1122,7 +1343,19 @@ class Controls {
 			'selectors'  => $selectors['border_radius'],
 		];
 
-		return Fns::insert_controls( 'reset_btn_border_hover_color', $fields, $extra_controls, true );
+		$fields = Fns::insert_controls( 'reset_btn_border_hover_color', $fields, $extra_controls, true );
+
+		$wrapper_controls = [
+			'reset_btn_wrapper_padding' => [
+				'mode'       => 'responsive',
+				'type'       => 'dimensions',
+				'label'      => esc_html__( 'Wrapper Padding', 'shopbuilder' ),
+				'size_units' => [ 'px', '%', 'em' ],
+				'selectors'  => $selectors['wrapper_padding'],
+			],
+		];
+
+		return Fns::insert_controls( 'reset_btn_padding', $fields, $wrapper_controls, true );
 	}
 
 	/**

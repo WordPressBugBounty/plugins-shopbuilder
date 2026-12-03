@@ -96,6 +96,13 @@ $icon_left  = '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" 
 			<!-- Main Slider -->
 			<?php
 			do_action( 'rtsb_product_badge' );
+			/**
+			 * Fires inside the main image slider, before the slides, for overlays
+			 * such as the Product Images widget's image counter.
+			 *
+			 * @param array $images Attachment IDs shown in the main slider.
+			 */
+			do_action( 'rtsb/vg/main/slider/overlay', $images );
 			$showLightBox = apply_filters( 'rtsb/vg/lightbox', 'on' === GalleryFns::get_options( 'lightBox' ) );
 			if ( $post_thumbnail_id && $showLightBox ) :
 				$zoomPosition     = apply_filters( 'rtsb/vg/lightbox/position', GalleryFns::get_options( 'lightBox_button_position' ) );

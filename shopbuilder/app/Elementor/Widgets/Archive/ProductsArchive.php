@@ -320,8 +320,7 @@ class ProductsArchive extends LoopWithProductSlider {
 		$this->action_button_icon_modify();
 
 		$controllers = $this->get_settings_for_display();
-		$page_type   = BuilderFns::builder_type( get_the_ID() );
-		$is_preview  = BuilderFns::is_builder_preview() && array_key_exists( $page_type, BuilderFns::builder_page_types() );
+		$is_preview  = BuilderFns::needs_isolated_product_query();
 
 		if ( $is_preview ) {
 			global $wp_query, $post;

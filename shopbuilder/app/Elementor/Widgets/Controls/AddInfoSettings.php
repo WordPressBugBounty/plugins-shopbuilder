@@ -8,6 +8,7 @@
 namespace RadiusTheme\SB\Elementor\Widgets\Controls;
 
 use Elementor\Controls_Manager;
+use RadiusTheme\SB\Helpers\Fns;
 use RadiusTheme\SB\Elementor\Helper\ControlHelper;
 
 // Do not allow directly accessing this file.
@@ -150,6 +151,94 @@ class AddInfoSettings {
 			],
 		];
 
-		return $fields;
+		return Fns::insert_controls( 'content_section_end', $fields, self::cell_fields( $widget ) );
+	}
+
+	/**
+	 * Separate label / value styling, label column width, cell background and the
+	 * table border. No defaults: saved widgets keep the theme's table look.
+	 *
+	 * @param object $widget Widget object.
+	 *
+	 * @return array
+	 */
+	private static function cell_fields( $widget ) {
+		$selectors = $widget->selectors;
+
+		if ( empty( $selectors['label_cell'] ) ) {
+			return [];
+		}
+
+		return [
+			'label_cell_heading' => [
+				'type'            => 'html',
+				'raw'             => sprintf(
+					'<h3 class="rtsb-elementor-group-heading">%s</h3>',
+					esc_html__( 'Label & Value', 'shopbuilder' )
+				),
+				'content_classes' => 'elementor-panel-heading-title',
+				'separator'       => 'before',
+			],
+			'label_typography'   => [
+				'mode'     => 'group',
+				'type'     => 'typography',
+				'label'    => esc_html__( 'Label Typography', 'shopbuilder' ),
+				'selector' => $selectors['label_cell'],
+			],
+			'label_color'        => [
+				'label'     => esc_html__( 'Label Color', 'shopbuilder' ),
+				'type'      => 'color',
+				'selectors' => [
+					$selectors['label_cell'] => 'color: {{VALUE}};',
+				],
+			],
+			'label_width'        => [
+				'mode'       => 'responsive',
+				'label'      => esc_html__( 'Label Column Width', 'shopbuilder' ),
+				'type'       => 'slider',
+				'size_units' => [ '%', 'px' ],
+				'range'      => [
+					'%'  => [
+						'min' => 10,
+						'max' => 80,
+					],
+					'px' => [
+						'min' => 40,
+						'max' => 400,
+					],
+				],
+				'selectors'  => [
+					$selectors['label_cell'] => 'width: {{SIZE}}{{UNIT}};',
+				],
+			],
+			'value_typography'   => [
+				'mode'     => 'group',
+				'type'     => 'typography',
+				'label'    => esc_html__( 'Value Typography', 'shopbuilder' ),
+				'selector' => $selectors['value_cell'],
+			],
+			'value_color'        => [
+				'label'     => esc_html__( 'Value Color', 'shopbuilder' ),
+				'type'      => 'color',
+				'selectors' => [
+					$selectors['value_cell'] => 'color: {{VALUE}};',
+				],
+			],
+			'cell_bg_color'      => [
+				'label'       => esc_html__( 'Cell Background', 'shopbuilder' ),
+				'type'        => 'color',
+				'description' => esc_html__( 'Also replaces the theme\'s striped rows.', 'shopbuilder' ),
+				'separator'   => 'before',
+				'selectors'   => [
+					$selectors['cell_background'] => 'background: {{VALUE}};',
+				],
+			],
+			'table_border'       => [
+				'mode'     => 'group',
+				'type'     => 'border',
+				'label'    => esc_html__( 'Table Border', 'shopbuilder' ),
+				'selector' => $selectors['table_border'],
+			],
+		];
 	}
 }

@@ -23,6 +23,8 @@ class ArchiveCountSettings {
 	/**
 	 * Widget Field
 	 *
+	 * @param object $widget Widget instance.
+	 *
 	 * @return array
 	 */
 	public static function widget_fields( $widget ) {
@@ -60,12 +62,25 @@ class ArchiveCountSettings {
 				'type'     => 'text-shadow',
 				'selector' => $widget->selectors['text_shadow'],
 			],
+			'number_heading'    => $widget->el_heading( esc_html__( 'Numbers', 'shopbuilder' ), 'before' ),
+			'number_typo'       => [
+				'mode'     => 'group',
+				'type'     => 'typography',
+				'label'    => esc_html__( 'Number Typography', 'shopbuilder' ),
+				'selector' => $widget->selectors['number_typo'],
+			],
+			'number_color'      => [
+				'label'     => esc_html__( 'Number Color', 'shopbuilder' ),
+				'type'      => 'color',
+				'default'   => '',
+				'selectors' => [
+					$widget->selectors['number_color'] => 'color: {{VALUE}};',
+				],
+			],
 			'section_style_end' => [
 				'mode' => 'section_end',
 			],
 		];
 		return $fields;
 	}
-
-
 }

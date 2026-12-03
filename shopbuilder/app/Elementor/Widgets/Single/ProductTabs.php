@@ -16,6 +16,8 @@ use WC_Product;
 use RadiusTheme\SB\Helpers\Fns;
 use RadiusTheme\SB\Helpers\BuilderFns;
 use RadiusTheme\SB\Abstracts\ElementorWidgetBase;
+use RadiusTheme\SB\Elementor\Helper\RenderHelpers;
+use RadiusTheme\SB\Elementor\Widgets\Controls\ReviewsSettings;
 use RadiusTheme\SB\Elementor\Widgets\Controls\ProductTabsSettings;
 
 /**
@@ -40,7 +42,14 @@ class ProductTabs extends ElementorWidgetBase {
 	 * @return array
 	 */
 	public function widget_fields() {
-		return ProductTabsSettings::widget_fields( $this );
+		return ReviewsSettings::layout_fields(
+			$this,
+			ProductTabsSettings::widget_fields( $this ),
+			'general_section_end',
+			[
+				'reviews' => 'yes',
+			]
+		);
 	}
 
 	/**
@@ -175,6 +184,30 @@ class ProductTabs extends ElementorWidgetBase {
 			$tabs['reviews']['title'] = $controllers['reviews_nav_text'];
 		}
 
+		// "Show Review Count?": the plain tab text plus the count as a badge. WooCommerce's
+		// own title already says "Reviews (n)", so the bare word replaces it.
+		if ( ! empty( $tabs['reviews'] ) && 'yes' === ( $controllers['reviews_show_count'] ?? '' ) ) {
+			$title                    = ! empty( $controllers['reviews_nav_text'] ) ? $controllers['reviews_nav_text'] : __( 'Reviews', 'woocommerce' ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch
+			$tabs['reviews']['title'] = sprintf(
+				'%s<span class="rtsb-tab-count">%s</span>',
+				esc_html( $title ),
+				esc_html( number_format_i18n( $product ? $product->get_review_count() : 0 ) )
+			);
+		}
+
+		// "Show Rating Summary?": print the summary beside the reviews in this tab.
+		if ( ! empty( $tabs['reviews']['callback'] ) && 'yes' === ( $controllers['review_summary'] ?? '' ) ) {
+			$callback                    = $tabs['reviews']['callback'];
+			$tabs['reviews']['callback'] = function ( $key = '', $tab = [] ) use ( $callback, $controllers ) {
+				RenderHelpers::product_reviews_output(
+					function () use ( $callback, $key, $tab ) {
+						call_user_func( $callback, $key, $tab );
+					},
+					$controllers
+				);
+			};
+		}
+
 		return $tabs;
 	}
 
@@ -213,7 +246,9 @@ class ProductTabs extends ElementorWidgetBase {
 			'controllers' => $controllers,
 		];
 		$data = apply_filters( 'rtsb/elements/elementor/render/' . $this->rtsb_base, $data, $this );
+		RenderHelpers::review_card_hooks( $controllers );
 		Fns::load_template( $data['template'], $data );
+		RenderHelpers::review_card_hooks( $controllers, false );
 
 		$this->remove_hooks();
 

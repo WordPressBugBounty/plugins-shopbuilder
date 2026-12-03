@@ -323,7 +323,8 @@ class Controls {
 	/**
 	 * Description style section
 	 *
-	 * @param object $obj Reference object.
+	 * @param object $obj  Reference object.
+	 * @param string $type Button type: primary or secondary.
 	 *
 	 * @return array
 	 */
@@ -350,8 +351,15 @@ class Controls {
 			'icon_gap'           => [ $css_selectors['icon_gap'] => 'gap: {{SIZE}}{{UNIT}};' ],
 			'btn_width'          => [ $css_selectors['btn_width'] => 'min-width: {{SIZE}}{{UNIT}};' ],
 			'btn_height'         => [ $css_selectors['btn_height'] => 'height: {{SIZE}}{{UNIT}};' ],
-			'color'              => [ $css_selectors['color'] => 'color: {{VALUE}};' ],
-			'hover_color'        => [ $css_selectors['hover_color'] => 'color: {{VALUE}};' ],
+			// `fill` makes the colors reach SVG icons, which the base styles fill white.
+			'color'              => [
+				$css_selectors['color']     => 'color: {{VALUE}};',
+				$css_selectors['svg_color'] => 'fill: {{VALUE}};',
+			],
+			'hover_color'        => [
+				$css_selectors['hover_color']     => 'color: {{VALUE}};',
+				$css_selectors['svg_hover_color'] => 'fill: {{VALUE}};',
+			],
 			'gradient_bg'        => $css_selectors['gradient_bg'],
 			'hover_gradient_bg'  => $css_selectors['hover_gradient_bg'],
 			'border'             => $css_selectors['border'],

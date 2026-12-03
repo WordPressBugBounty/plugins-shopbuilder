@@ -34,6 +34,13 @@ class WishlistFrontEnd {
 	private $handle = 'rtsb-wishlist';
 
 	/**
+	 * Whether a wishlist table was rendered in this request.
+	 *
+	 * @var bool
+	 */
+	private $list_rendered = false;
+
+	/**
 	 * Class constructor.
 	 */
 	public function __construct() {
@@ -43,6 +50,10 @@ class WishlistFrontEnd {
 
 		add_action( 'rtsb/modules/wishlist/print_button', [ $this, 'print_button' ] );
 		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue' ], 99 ); // 99 Is Working to load after main script.
+
+		// Cart state for the Add to Cart / View Cart switch in wishlist tables.
+		add_filter( 'woocommerce_add_to_cart_fragments', [ $this, 'cart_state_fragment' ] );
+		add_action( 'wp_footer', [ $this, 'print_cart_state' ] );
 
 		// ShortCode.
 		add_shortcode( 'rtsb_wishlist', [ $this, 'list_shortcode' ] );
@@ -89,6 +100,8 @@ class WishlistFrontEnd {
 				'isLoggedIn' => is_user_logged_in(),
 				'pageUrl'    => WishlistFns::instance()->get_page_url(),
 				'rest_nonce' => wp_create_nonce( 'wp_rest' ),
+				'cartUrl'    => wc_get_cart_url(),
+				'viewCart'   => WishlistFns::instance()->view_cart_text(),
 				'notice'     => [
 					'add_to_wishlist' => esc_html__( 'Add to wishlist', 'shopbuilder' ),
 					'remove_wishlist' => esc_html__( 'Remove from list', 'shopbuilder' ),
@@ -98,12 +111,52 @@ class WishlistFrontEnd {
 					'exist'           => Fns::get_option( 'modules', 'wishlist', 'notice_removed_text', esc_html__( 'The product is already in your wishlist!', 'shopbuilder' ) ),
 					'browse'          => Fns::get_option( 'modules', 'wishlist', 'browse_list_text', esc_html__( 'Browse wishlist', 'shopbuilder' ) ),
 					'error'           => esc_html__( 'Security error!', 'shopbuilder' ),
+					'read_more'       => esc_html__( 'Read More', 'shopbuilder' ),
+					'read_less'       => esc_html__( 'Read Less', 'shopbuilder' ),
 					'position'        => Fns::get_option( 'general', 'notification', 'notification_position', 'center-center' ),
 				],
 			]
 		);
 
 		wp_localize_script( $this->handle, 'rtsbWishlistParams', $params );
+	}
+
+	/**
+	 * Cart state element: the product and variation IDs in the cart.
+	 *
+	 * @return string
+	 */
+	private function cart_state_html() {
+		return sprintf(
+			'<div class="rtsb-wl-cart-state rtsb-wl-hidden" data-ids="%s"></div>',
+			esc_attr( implode( ',', array_keys( WishlistFns::instance()->get_cart_product_ids() ) ) )
+		);
+	}
+
+	/**
+	 * Keeps the cart state element current through WooCommerce cart fragments.
+	 *
+	 * @param array $fragments Cart fragments.
+	 *
+	 * @return array
+	 */
+	public function cart_state_fragment( $fragments ) {
+		if ( is_array( $fragments ) ) {
+			$fragments['div.rtsb-wl-cart-state'] = $this->cart_state_html();
+		}
+
+		return $fragments;
+	}
+
+	/**
+	 * Prints the cart state element once, on pages with a wishlist table.
+	 *
+	 * @return void
+	 */
+	public function print_cart_state() {
+		if ( $this->list_rendered ) {
+			Fns::print_html( $this->cart_state_html() );
+		}
 	}
 
 	/**
@@ -302,7 +355,7 @@ class WishlistFrontEnd {
 		}
 
 		// get product type.
-		$product_type = $product->get_type();
+		$product_type     = $product->get_type();
 		$show_button_text = ! empty( Fns::get_option( 'modules', 'wishlist', 'button_text', '' ) );
 
 		if ( $show_button_text ) {
@@ -376,12 +429,21 @@ class WishlistFrontEnd {
 			'products'   => $products,
 			'field_ids'  => $field_ids,
 			'empty_text' => ! empty( $empty_text ) ? $empty_text : '',
+			'design'     => '',
 		];
 
 		$atts = shortcode_atts( $default_atts, $atts, $content );
 		$args = apply_filters( 'rtsb/module/wishlist/list_args', $atts );
+		$html = Fns::load_template( 'wishlist/list', $args, true );
 
-		return Fns::load_template( 'wishlist/list', $args, true );
+		$this->list_rendered = true;
+
+		// Opt-in modern table design ( [rtsb_wishlist design="modern"] ); any other value keeps the default output.
+		if ( 'modern' === sanitize_key( (string) ( $args['design'] ?? '' ) ) ) {
+			$html = '<div class="rtsb-wl-shortcode-modern">' . $html . '</div>';
+		}
+
+		return $html;
 	}
 
 	/**

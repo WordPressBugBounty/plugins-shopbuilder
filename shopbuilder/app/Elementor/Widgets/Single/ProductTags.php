@@ -37,7 +37,7 @@ class ProductTags extends ElementorWidgetBase {
 	 * @return array
 	 */
 	public function widget_fields() {
-		$fields = ProductTaxSettings::widget_fields( $this );
+		$fields = ProductTaxSettings::widget_fields( $this ) + ProductTaxSettings::tag_pills( $this );
 		if ( ! empty( $fields['align'] ) ) {
 			$fields['align']['selectors'] = [
 				$this->selectors['align'] => 'text-align: {{VALUE}}; justify-content: {{VALUE}};',

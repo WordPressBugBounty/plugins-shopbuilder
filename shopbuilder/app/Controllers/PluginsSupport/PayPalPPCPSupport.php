@@ -109,7 +109,9 @@ class PayPalPPCPSupport {
 	 * @return void
 	 */
 	public function render_ppcp_reinit_script() {
-		if ( ! BuilderFns::is_checkout() ) {
+		// Only where ShopBuilder renders the checkout template, not on a funnel
+		// plugin's own checkout post.
+		if ( ! BuilderFns::is_checkout() || ! BuilderFns::builder_page_id_by_page() ) {
 			return;
 		}
 		?>

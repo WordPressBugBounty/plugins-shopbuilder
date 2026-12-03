@@ -176,7 +176,7 @@ $swatch_price_class = $has_attributes && in_array( 'swatches', $items, true ) &&
 			/**
 			 * Product Short Description.
 			 */
-			if ( in_array( 'excerpt', $items, true ) ) {
+			if ( in_array( 'excerpt', $items, true ) && '' !== trim( $excerpt ) ) {
 				?>
 				<div class="product-short-description rtsb-text-limit limit-<?php echo esc_attr( $excerpt_limit ); ?>">
 					<?php

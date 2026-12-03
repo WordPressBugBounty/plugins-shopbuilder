@@ -64,6 +64,13 @@ class CartTotals extends ElementorWidgetBase {
 		if ( $data['is_builder'] ) {
 			wc_load_cart();
 		}
+
+		// No cart outside a normal front-end request (REST, cron, admin, element cache).
+		if ( is_null( WC()->cart ) ) {
+			$this->theme_support( 'render_reset' );
+
+			return;
+		}
 		// Calculate Shipping.
 		if ( ! empty( $_POST['woocommerce-shipping-calculator-nonce'] ) && WC()->cart->needs_shipping() && WC()->cart->show_shipping() ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			\WC_Shortcode_Cart::calculate_shipping();

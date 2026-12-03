@@ -66,8 +66,6 @@ class AdminInit {
 	 */
 	public function upgrade() {
 		Notice\Upgrade::instance();
-        // phpcs:ignore Squiz.PHP.CommentedOutCode.Found
-		// Notice\BFDiscount::instance();.
 		Notice\BlackFridayV2::instance();
 		Notice\Review::instance();
 		Notice\CachePermission::instance();

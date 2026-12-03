@@ -43,7 +43,7 @@ class ProductMeta extends ElementorWidgetBase {
 		$fields                              = MetaSettings::widget_fields( $this );
 		$tax_settings                        = ProductTaxSettings::widget_fields( $this );
 		$tax_settings['meta_content']['tab'] = 'style';
-		$fields                              = $fields + $tax_settings;
+		$fields                              = $fields + $tax_settings + ProductTaxSettings::tag_pills( $this );
 		unset( $fields['show_label'] );
 		unset( $fields['meta_label_heading']['condition'] );
 		unset( $fields['label_typo']['condition'] );
@@ -148,6 +148,9 @@ class ProductMeta extends ElementorWidgetBase {
 		}
 		if ( ! empty( $controllers['show_brand'] ) ) {
 			$classes .= 'rtsb-show-brand ';
+		}
+		if ( 'pill' === ( $controllers['tag_display'] ?? '' ) ) {
+			$classes .= 'rtsb-tags-pill ';
 		}
 		$data = [
 			'template'    => 'elementor/single-product/meta',
